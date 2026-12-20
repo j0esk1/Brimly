@@ -173,10 +173,17 @@ public sealed class ClipboardPage : NotchPage
 /// The real Windows icon of a file, for chips and lists.
 public static class FileIcons
 {
-    public static async void Fill(Border into, string path)
+    public static async void Fill(Border into, string path, double size = 26)
     {
         try
         {
+            // The icon File Explorer shows (works for apps and shortcuts); thumbnails as a fallback.
+            if (Services.ShellIcons.Get(path, 64) is Microsoft.UI.Xaml.Media.ImageSource src)
+            {
+                into.Background = Ui.B(C.Clear);
+                into.Child = new Image { Source = src, Width = size, Height = size };
+                return;
+            }
             Windows.Storage.Streams.IRandomAccessStream? s = null;
             if (Directory.Exists(path))
                 s = await (await Windows.Storage.StorageFolder.GetFolderFromPathAsync(path)).GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.SingleItem, 32);
@@ -186,7 +193,7 @@ public static class FileIcons
             var bmp = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
             await bmp.SetSourceAsync(s);
             into.Background = Ui.B(C.Clear);
-            into.Child = new Image { Source = bmp, Width = 26, Height = 26 };
+            into.Child = new Image { Source = bmp, Width = size, Height = size };
         }
         catch { }
     }

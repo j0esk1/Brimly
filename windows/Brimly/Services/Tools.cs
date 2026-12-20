@@ -120,14 +120,15 @@ public static class PinnedApps
         Shell.Open(path);
         m.HoldClosed = true;
         m.BeginClose();
-        BitmapImage? icon = null;
-        try
-        {
-            var f = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
-            using var t = await f.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.SingleItem, 32);
-            icon = new BitmapImage(); await icon.SetSourceAsync(t);
-        }
-        catch { }
+        Microsoft.UI.Xaml.Media.ImageSource? icon = ShellIcons.Get(path, 64);
+        if (icon == null)
+            try
+            {
+                var f = await Windows.Storage.StorageFile.GetFileFromPathAsync(path);
+                using var t = await f.GetThumbnailAsync(Windows.Storage.FileProperties.ThumbnailMode.SingleItem, 32);
+                var b = new BitmapImage(); await b.SetSourceAsync(t); icon = b;
+            }
+            catch { }
         Rewind.Shared.Add("app", Name(path), "Opened", path);
         m.Show(new LiveActivity { Key = "launch", Icon = G.Apps, Title = Name(path), Detail = "Opened", Duration = 2.6, TrailingImage = icon });
     }

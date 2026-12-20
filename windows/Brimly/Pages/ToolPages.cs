@@ -36,8 +36,7 @@ public sealed class AppsPage : NotchPage
     FrameworkElement Slot(string path)
     {
         var icon = new Border { Width = 36, Height = 36, HorizontalAlignment = HorizontalAlignment.Center, Child = P.Center(Ui.Icon(G.Apps, 20, C.W(0.6))) };
-        FileIcons.Fill(icon, path);
-        if (icon.Child is Image) { }
+        FileIcons.Fill(icon, path, 32);
         var name = Ui.Text(PinnedApps.Name(path), 10, FontWeights.Medium); name.HorizontalAlignment = HorizontalAlignment.Center; name.TextTrimming = TextTrimming.CharacterEllipsis;
         var v = Ui.V(4, icon, name); v.VerticalAlignment = VerticalAlignment.Center;
         var g = new Grid { Height = 58, CornerRadius = new CornerRadius(12), Padding = new Thickness(4, 0, 4, 0) };
