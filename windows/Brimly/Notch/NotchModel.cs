@@ -76,6 +76,16 @@ public sealed partial class NotchModel
 
     public void Open(Page p)
     {
+        // Windows: Pinned Apps isn't a page in the notch. Its button drops the pinned-apps strip
+        // out under the notch (and tucks it away again), and the notch stays where it is.
+        // Top Bar has no room under it, so there it's still a page.
+        if (p == Page.Apps && !Prefs.S.TopBar)
+        {
+            DockOpen = !DockOpen;
+            if (Page == Page.Apps) Page = Page.Home;
+            Notify();
+            return;
+        }
         NavForward = p != Page.Home;
         var old = Page;
         Page = p;
@@ -268,7 +278,8 @@ public sealed partial class NotchModel
 
     /// Windows only: while Pinned Apps is open, a strip of your pinned apps hangs under the notch,
     /// above the live activity cards.
-    public bool ShowsDock => Expanded && !Closing && Page == Page.Apps && !Prefs.S.TopBar && Services.PinnedApps.All.Count > 0;
+    public bool DockOpen;
+    public bool ShowsDock => Expanded && !Closing && DockOpen && !Prefs.S.TopBar && Prefs.S.IsOn(Feature.Apps);
     public const double DockHeight = 64;
     public double DockSpace => ShowsDock ? CardGap + DockHeight : 0;
 
@@ -300,6 +311,7 @@ public sealed partial class NotchModel
     {
         Expanded = false;
         Closing = false;
+        DockOpen = false;
         Page = Page.Home;
         HomePage = 0;
         Notify();

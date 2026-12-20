@@ -199,7 +199,7 @@ public sealed class PageHost
         var p = Prefs.S;
         var now = DateTime.Now;
         string sig = $"{p.IsOn(Feature.Clipboard)}{p.IsOn(Feature.Timer)}{p.IsOn(Feature.Apps)}{p.IsOn(Feature.Browse)}{p.IsOn(Feature.Search)}" +
-                     $"{p.ShowAIButton}{p.AiTool}{p.IsOn(Feature.MicMute)}{m.MicMuted}{m.Clips.Count}{m.TimerText(now) != null}";
+                     $"{p.ShowAIButton}{p.AiTool}{p.IsOn(Feature.MicMute)}{m.MicMuted}{m.Clips.Count}{m.TimerText(now) != null}{m.DockOpen}";
         if (sig == homeSig) { timerDetail?.Invoke(); return; }
         homeSig = sig;
         homeRow.Children.Clear();
@@ -212,7 +212,7 @@ public sealed class PageHost
             timerDetail = () => { if (detail != null) detail.Text = m.TimerText(DateTime.Now) ?? ""; };
             wide.Add(b);
         }
-        if (p.IsOn(Feature.Apps)) wide.Add(WideButton(G.Apps, "Pinned Apps", C.Purple, "", () => m.Open(Page.Apps)));
+        if (p.IsOn(Feature.Apps)) wide.Add(WideButton(G.Apps, "Pinned Apps", C.Purple, m.DockOpen ? "Hide" : "", () => m.Open(Page.Apps)));
         var squares = new List<FrameworkElement>();
         if (p.IsOn(Feature.Browse)) squares.Add(Square(G.Globe, C.Cyan, "NotchBrowse", () => m.Open(Page.Browse)));
         if (p.IsOn(Feature.Search)) squares.Add(Square(G.Search, C.Mint, "Search this PC", () => { Services.NotchSearch.Shared.Clear(); m.Open(Page.Search); }));

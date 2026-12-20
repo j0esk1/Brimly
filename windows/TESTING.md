@@ -103,6 +103,11 @@ Open the notch and try each tile or button:
 - [ ] Top Bar style: the bar is taller, and its buttons are easy to hit with the mouse.
 - [ ] Top Bar style: moving the mouse around an open page doesn't make it close by accident.
 
+## New in 1.4: check these
+
+- [ ] Home → Pinned Apps doesn't open a page: the notch stays on Home and a strip of your pinned apps drops out under it. Pressing the button again tucks it away.
+- [ ] In the strip: clicking an app opens it; hovering shows ✕ to unpin; Add app lets you pin one (up to 6).
+
 ## Phase 4: Notch to Notch, AI agents and WispAI
 
 **Notch to Notch** (needs a second computer running Brimly, Mac or Windows, on the same Wi‑Fi)

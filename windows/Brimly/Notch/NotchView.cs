@@ -388,6 +388,8 @@ public sealed class NotchView
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             int i = 0;
+            if (apps.Count == 0)
+                row.Children.Add(Ui.PopIn(Ui.Text("No pinned apps yet", 11, FontWeights.Medium, C.W(0.5)), i++, 0.14));
             foreach (var path in apps)
             {
                 var icon = new Border { Width = 30, Height = 30, HorizontalAlignment = HorizontalAlignment.Center, Child = P.Center(Ui.Icon(G.Apps, 18, C.W(0.6))) };
@@ -399,7 +401,29 @@ public sealed class NotchView
                 cell.Children.Add(v);
                 ToolTipService.SetToolTip(cell, "Open " + Services.PinnedApps.Name(path));
                 var p = path;
-                row.Children.Add(Ui.PopIn(Ui.Tap(cell, () => Services.PinnedApps.Launch(p), C.Clear, C.W(0.1), 1.08), i++, 0.14));
+                var tapped = Ui.Tap(cell, () => { m.DockOpen = false; Services.PinnedApps.Launch(p); }, C.Clear, C.W(0.1), 1.08);
+                // Hover shows a small ✕ to unpin it.
+                var holder = new Grid();
+                holder.Children.Add(tapped);
+                var x = Ui.SmallIcon(G.Close, () => Services.PinnedApps.Unpin(p), C.W(0.7), 8);
+                x.Width = 18; x.Height = 18; x.HorizontalAlignment = HorizontalAlignment.Right; x.VerticalAlignment = VerticalAlignment.Top;
+                x.Visibility = Visibility.Collapsed;
+                ToolTipService.SetToolTip(x, "Unpin");
+                holder.Children.Add(x);
+                holder.PointerEntered += (_, _) => x.Visibility = Visibility.Visible;
+                holder.PointerExited += (_, _) => x.Visibility = Visibility.Collapsed;
+                row.Children.Add(Ui.PopIn(holder, i++, 0.14));
+            }
+            if (apps.Count < Services.PinnedApps.Slots)
+            {
+                var plus = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(9), BorderBrush = Ui.B(C.W(0.25)), BorderThickness = new Thickness(1),
+                                        Child = P.Center(Ui.Icon(G.Add, 13, C.W(0.6))) };
+                var label = Ui.Text("Add app", 9, FontWeights.Medium, C.W(0.5)); label.HorizontalAlignment = HorizontalAlignment.Center;
+                plus.HorizontalAlignment = HorizontalAlignment.Center;
+                var add = new Grid { Width = 72, Height = 54, CornerRadius = new CornerRadius(12) };
+                var av = Ui.V(3, plus, label); av.VerticalAlignment = VerticalAlignment.Center;
+                add.Children.Add(av);
+                row.Children.Add(Ui.PopIn(Ui.Tap(add, Services.PinnedApps.Choose, C.Clear, C.W(0.1), 1.08), i++, 0.14));
             }
             dock.Child = row;
             if (!dockShown)
