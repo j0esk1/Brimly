@@ -24,6 +24,9 @@ public sealed class NotchView
     readonly Grid expandedHost = new() { VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Center };
     readonly Grid shadow = new() { IsHitTestVisible = false };
     readonly StackPanel liveStack = new() { Spacing = NotchModel.CardGap };
+    readonly Border dock = new() { Height = NotchModel.DockHeight, CornerRadius = new CornerRadius(22), Visibility = Visibility.Collapsed };
+    string dockSig = "";
+    bool dockShown;
     readonly Canvas widgetLayer = new();
     readonly Pet pet;
 
@@ -57,6 +60,7 @@ public sealed class NotchView
 
         Root.Children.Add(widgetLayer);
         Root.Children.Add(liveStack);
+        Root.Children.Add(dock);
         Root.Children.Add(shadow);
         Root.Children.Add(shell);
         pet = new Pet(m, Root);
@@ -125,7 +129,9 @@ public sealed class NotchView
         Canvas.SetTop(shadow, top - 6);
         for (int i = 0; i < shadow.Children.Count; i++)
             if (shadow.Children[i] is Border b) b.CornerRadius = new CornerRadius(r + 18 - i * 3);
-        Canvas.SetTop(liveStack, top + h);
+        Canvas.SetTop(dock, top + h + NotchModel.CardGap);
+        Canvas.SetLeft(dock, Cx - dock.Width / 2);
+        Canvas.SetTop(liveStack, top + h + (dockShown ? NotchModel.CardGap + NotchModel.DockHeight : 0));
         Canvas.SetLeft(liveStack, Cx - liveStack.Width / 2);
         pet.NotchMoved(ShapeRect);
     }
@@ -177,6 +183,7 @@ public sealed class NotchView
         Guard("open", () => { if (open != shownOpen || force) SwapOpen(open); });
         if (open) Guard("page", UpdatePage);
         Guard("collapsed", () => UpdateCollapsed(force));
+        Guard("dock", UpdateDock);
         Guard("live", UpdateLiveStack);
         Guard("widgets", UpdateWidgets);
         Guard("bar", () => bar?.Update());
@@ -356,6 +363,70 @@ public sealed class NotchView
         foreach (var c in cards.Except(keep)) c.Dispose();
         cards.Clear(); cards.AddRange(keep);
         liveStack.Padding = new Thickness(0, NotchModel.CardGap, 0, 0);
+    }
+
+    // MARK: Pinned apps strip under the notch (Windows only)
+
+    void UpdateDock()
+    {
+        bool want = m.ShowsDock;
+        var apps = Services.PinnedApps.All;
+        double width = m.ExpandedSize.Width;
+        var t = Prefs.S.Theme;
+        dock.Background = Ui.B(t == NotchTheme.Solid ? C.Black : Color.FromArgb(214, 22, 22, 26));
+        dock.BorderBrush = Ui.B(t == NotchTheme.Solid ? C.Clear : C.W(0.14));
+        dock.BorderThickness = new Thickness(t == NotchTheme.Solid ? 0 : 0.8);
+        dock.Width = width;
+        string sig = want + "|" + string.Join("|", apps);
+        if (sig == dockSig) return;
+        dockSig = sig;
+        if (want)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            int i = 0;
+            foreach (var path in apps)
+            {
+                var icon = new Border { Width = 30, Height = 30, HorizontalAlignment = HorizontalAlignment.Center, Child = P.Center(Ui.Icon(G.Apps, 18, C.W(0.6))) };
+                FileIcons.Fill(icon, path, 30);
+                var name = Ui.Text(Services.PinnedApps.Name(path), 9, FontWeights.Medium, C.W(0.75));
+                name.HorizontalAlignment = HorizontalAlignment.Center; name.TextTrimming = TextTrimming.CharacterEllipsis; name.MaxWidth = 66;
+                var cell = new Grid { Width = 72, Height = 54, CornerRadius = new CornerRadius(12) };
+                var v = Ui.V(3, icon, name); v.VerticalAlignment = VerticalAlignment.Center;
+                cell.Children.Add(v);
+                ToolTipService.SetToolTip(cell, "Open " + Services.PinnedApps.Name(path));
+                var p = path;
+                row.Children.Add(Ui.PopIn(Ui.Tap(cell, () => Services.PinnedApps.Launch(p), C.Clear, C.W(0.1), 1.08), i++, 0.14));
+            }
+            dock.Child = row;
+            if (!dockShown)
+            {
+                // Drops out from under the notch, like the side widgets fly out sideways.
+                dockShown = true;
+                dock.Visibility = Visibility.Visible;
+                dock.CenterPoint = new Vector3((float)width / 2, 0, 0);
+                dock.Opacity = 0;
+                var s = new Spring(0, k =>
+                {
+                    dock.Translation = new Vector3(0, (float)(-26 * (1 - k)), 0);
+                    float sc = (float)(0.9 + 0.1 * k); dock.Scale = new Vector3(sc, sc, 1);
+                });
+                s.To(1, 0.42, 0.7);
+                Ui.Tween(0.22, k => dock.Opacity = k, Ui.EaseOutCubic, delay: 0.06);
+                Place();
+            }
+        }
+        else if (dockShown)
+        {
+            // Tucks back up into the notch.
+            dockShown = false;
+            Ui.Tween(0.18, k =>
+            {
+                dock.Opacity = 1 - k;
+                dock.Translation = new Vector3(0, (float)(-22 * k), 0);
+                float sc = (float)(1 - 0.08 * k); dock.Scale = new Vector3(sc, sc, 1);
+            }, Ui.EaseInCubic, () => { if (!dockShown) { dock.Visibility = Visibility.Collapsed; dock.Child = null; } });
+            Place();
+        }
     }
 
     // MARK: Widgets beside the open notch

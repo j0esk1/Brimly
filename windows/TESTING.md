@@ -94,6 +94,8 @@ Open the notch and try each tile or button:
 - [ ] Settings → Fun → Notch pet: the pet comes out a second or two after you turn it on (no restart).
 - [ ] Settings → General → Updates → Check now says you're up to date.
 - [ ] Settings → General → NotchBrowse: Startpage searches work.
+- [ ] Pinned Apps shows each app's real icon.
+- [ ] Opening Pinned Apps drops a strip of your pinned apps out under the notch (above any live activity cards); clicking one opens it. It tucks away when you leave the page.
 
 ## Phase 4: Notch to Notch, AI agents and WispAI
 

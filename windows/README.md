@@ -108,6 +108,8 @@ Every row is UNTESTED on a real PC.
   GitHub's SHA-256, swaps the files in after Brimly quits, and restarts it. Settings are kept. Turn
   the check off with the switch, or press Check now.
 - **Startpage** as a NotchBrowse search engine (Settings → General → NotchBrowse).
+- **Pinned apps strip**: while Pinned Apps is open, your pinned apps (with their icons) hang in a
+  strip under the notch, above the live activity cards. Click one to open it.
 
 ## Privacy
 

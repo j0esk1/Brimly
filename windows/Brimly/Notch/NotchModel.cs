@@ -262,7 +262,13 @@ public sealed partial class NotchModel
     }
 
     public const double CardHeight = 46, CardGap = 6;
-    public double LiveStackHeight { get { int n = LiveItems.Count; return n == 0 ? 0 : CardGap + n * (CardHeight + CardGap); } }
+    public double LiveStackHeight { get { int n = LiveItems.Count; return (n == 0 ? 0 : CardGap + n * (CardHeight + CardGap)) + DockSpace; } }
+
+    /// Windows only: while Pinned Apps is open, a strip of your pinned apps hangs under the notch,
+    /// above the live activity cards.
+    public bool ShowsDock => Expanded && !Closing && Page == Page.Apps && !Prefs.S.TopBar && Services.PinnedApps.All.Count > 0;
+    public const double DockHeight = 64;
+    public double DockSpace => ShowsDock ? CardGap + DockHeight : 0;
 
     // MARK: Side widgets
 
