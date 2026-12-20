@@ -61,8 +61,9 @@ public sealed class Browser
         }
         var w = new BrowserWindow(Windows.Count(x => !x.Shelved));
         Windows.Insert(0, w);
-        w.NewTab(u, true);
         w.Activate();
+        try { w.NewTab(u, true); }
+        catch (Exception e) { Log.Error("NotchBrowse new tab: " + e); Checks.Set("NotchBrowse", "FAILED opening a tab: " + e.Message); }
         NotchModel.Shared.Notify();
         return w;
     }
@@ -119,24 +120,45 @@ public sealed class WebTab
     {
         try
         {
+            // WebView2 must be on screen (in a window that has opened) before it can start.
+            if (!Web.IsLoaded)
+            {
+                var ready = new TaskCompletionSource();
+                RoutedEventHandler h = null!;
+                h = (_, _) => { Web.Loaded -= h; ready.TrySetResult(); };
+                Web.Loaded += h;
+                await ready.Task;
+            }
             await Web.EnsureCoreWebView2Async();
             var core = Web.CoreWebView2;
-            core.DocumentTitleChanged += (_, _) => { Title = core.DocumentTitle; owner.Changed(); };
-            core.SourceChanged += (_, _) => { Url = core.Source; owner.Changed(); };
-            core.NavigationStarting += (_, _) => { Loading = true; owner.Changed(); };
-            core.NavigationCompleted += (_, e) =>
+            core.DocumentTitleChanged += (_, _) => Safe(() => { Title = core.DocumentTitle; owner.Changed(); });
+            core.SourceChanged += (_, _) => Safe(() => { Url = core.Source; owner.Changed(); });
+            core.NavigationStarting += (_, _) => Safe(() => { Loading = true; owner.Changed(); });
+            core.NavigationCompleted += (_, e) => Safe(() =>
             {
                 Loading = false; owner.Changed();
                 if (e.IsSuccess) Browser.Shared.Remember(core.DocumentTitle, core.Source);
-            };
-            core.NewWindowRequested += (_, e) => { e.Handled = true; owner.NewTab(new Uri(e.Uri), true); };
-            core.WindowCloseRequested += (_, _) => owner.CloseTab(this);
-            core.IsDocumentPlayingAudioChanged += (_, _) => owner.Changed();
-            core.DownloadStarting += (_, e) =>
+                else Log.Warn($"NotchBrowse: page didn't load ({e.WebErrorStatus})");
+            });
+            core.NewWindowRequested += (_, e) => Safe(() =>
+            {
+                e.Handled = true;
+                if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var nu)) owner.NewTab(nu, true);
+            });
+            core.WindowCloseRequested += (_, _) => Safe(() => owner.CloseTab(this));
+            core.IsDocumentPlayingAudioChanged += (_, _) => Safe(owner.Changed);
+            core.DownloadStarting += (_, e) => Safe(() =>
             {
                 // Downloads go to your Downloads folder; the notch shows them when they finish.
                 NotchModel.Shared.Show(new LiveActivity { Key = "browse-dl", Icon = G.Download, Color = C.Blue, Title = "Downloading", Detail = System.IO.Path.GetFileName(e.ResultFilePath), Duration = 2.5 });
-            };
+            });
+            core.ProcessFailed += (_, e) => Safe(() =>
+            {
+                // A crashed web page shouldn't take Brimly with it: say so and offer a reload.
+                Log.Error($"NotchBrowse: WebView2 process failed ({e.ProcessFailedKind}, {e.Reason})");
+                Checks.Set("NotchBrowse", $"page process failed: {e.ProcessFailedKind}");
+                Title = "This page stopped working – press Reload"; owner.Changed();
+            });
             Checks.Set("NotchBrowse", "WebView2 " + core.Environment.BrowserVersionString);
             if (load != null) core.Navigate(load.ToString());
             else core.NavigateToString("<html style='background:#1c1c1e;color:#888;font:14px Segoe UI;display:grid;place-items:center;height:100%'><body>New tab · type a website or a search above</body></html>");
@@ -144,7 +166,12 @@ public sealed class WebTab
         catch (Exception e) { Log.Error("WebView2: " + e.Message); Checks.Set("NotchBrowse", "FAILED: " + e.Message); }
     }
 
-    public bool PlayingAudio => Web.CoreWebView2?.IsDocumentPlayingAudio ?? false;
+    static void Safe(Action a)
+    {
+        try { a(); } catch (Exception e) { Log.Error("NotchBrowse event: " + e); }
+    }
+
+    public bool PlayingAudio { get { try { return Web.CoreWebView2?.IsDocumentPlayingAudio ?? false; } catch { return false; } } }
     public BrowserWindow Owner => owner;
 
     public async void Pause()
@@ -235,7 +262,12 @@ public sealed class BrowserWindow : Window
             if (s.Presenter is Microsoft.UI.Windowing.OverlappedPresenter op && op.State == Microsoft.UI.Windowing.OverlappedPresenterState.Minimized && !Shelved)
                 DispatcherQueue.TryEnqueue(Shelve);
         };
-        Closed += (_, _) => { foreach (var t in Tabs) t.Close(); Browser.Shared.Removed(this); };
+        Closed += (_, _) =>
+        {
+            closed = true;
+            foreach (var t in Tabs.ToList()) t.Close();
+            Browser.Shared.Removed(this);
+        };
     }
 
     void Keys(object sender, KeyRoutedEventArgs e)
@@ -296,12 +328,28 @@ public sealed class BrowserWindow : Window
         Select(Tabs[(Tabs.IndexOf(Current) + d + Tabs.Count) % Tabs.Count]);
     }
 
+    bool closed;
+
+    /// Redraws the tabs and address bar. Called from WebView2's events, which can arrive before the
+    /// window has finished opening or after it has closed, so it checks first and never throws:
+    /// an error here used to close all of Brimly.
     public void Changed()
     {
+        if (closed) return;
         DispatcherQueue.TryEnqueue(() =>
         {
+            try { Redraw(); }
+            catch (Exception e) { Log.Error("NotchBrowse redraw: " + e); }
+        });
+    }
+
+    void Redraw()
+    {
+        if (closed) return;
+        {
             Title = Current?.Title is { Length: > 0 } t ? t + " – NotchBrowse" : "NotchBrowse";
-            if (FocusManager.GetFocusedElement(root.XamlRoot) != address) address.Text = Current?.Url is { } u && !u.StartsWith("data:") ? u : "";
+            bool typing = root.XamlRoot != null && ReferenceEquals(FocusManager.GetFocusedElement(root.XamlRoot), address);
+            if (!typing) address.Text = Current?.Url is { } u && !u.StartsWith("data:") ? u : "";
             loading.Visibility = Current?.Loading == true ? Visibility.Visible : Visibility.Collapsed;
             strip.Children.Clear();
             foreach (var tab in Tabs)
@@ -319,12 +367,18 @@ public sealed class BrowserWindow : Window
                 strip.Children.Add(Ui.Tap(g, () => Select(tt), on ? C.W(0.12) : C.Clear, on ? C.W(0.12) : C.W(0.06)));
             }
             NotchModel.Shared.Notify();
-        });
+        }
     }
 
     /// Hides the window into the notch. It waits there as a card on the NotchBrowse page.
     public async void Shelve()
     {
+        try { await ShelveNow(); } catch (Exception e) { Log.Error("NotchBrowse shelve: " + e); }
+    }
+
+    async Task ShelveNow()
+    {
+        if (closed) return;
         if (Current != null) await Current.TakeSnapshot();
         Shelved = true;
         AppWindow.Hide();
@@ -334,6 +388,7 @@ public sealed class BrowserWindow : Window
 
     public void BringBack()
     {
+        if (closed) return;
         Shelved = false;
         AppWindow.Show();
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter op) op.Restore();

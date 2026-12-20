@@ -91,7 +91,7 @@ public sealed class Eyes
         z.Margin = new Thickness(0, -4, -12, 0);
         Root.Children.Add(z);
         timer = Ui.Every(1 / 30.0, Tick);
-        Root.Unloaded += (_, _) => timer.Stop();
+        Root.Unloaded += (_, _) => Ui.Stop(timer);
     }
 
     void Tick()

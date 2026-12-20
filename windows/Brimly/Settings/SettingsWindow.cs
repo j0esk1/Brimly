@@ -209,7 +209,7 @@ public sealed class SettingsWindow : Window
         return Page(
             Section("Notch",
                 Row("Notch eyes", Switch(P.NotchEyes, v => P.Set(Feature.Eyes, v)), "Two little eyes in the closed notch follow your mouse."),
-                Row("Notch pet", Switch(P.NotchPet, v => { P.NotchPet = v; Save(); }, P.IsOn(Feature.Pet)), P.IsOn(Feature.Pet) ? "A small friend who lives behind the notch." : "Turned off in Features.")),
+                Row("Notch pet", Switch(P.NotchPet && P.IsOn(Feature.Pet), v => { if (v && !P.IsOn(Feature.Pet)) P.Set(Feature.Pet, true); P.NotchPet = v; Save(); }), "A small friend who lives behind the notch. It pops out a second after you turn it on.")),
             Section("Hand gestures",
                 Row("Hand gestures", Switch(false, _ => { }, false), why ?? "Not available on Windows.")),
             Section("Live captions",

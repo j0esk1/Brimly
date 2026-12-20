@@ -50,7 +50,7 @@ public sealed class MirrorPage : NotchPage
     public override void Closed()
     {
         Cam.Changed -= Refresh; Cam.Frame -= Show;
-        tick?.Stop();
+        Ui.Stop(tick);
     }
 
     void Show(SoftwareBitmapSource s) => frame.Source = s;

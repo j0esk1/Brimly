@@ -120,7 +120,11 @@ public sealed class Prefs
     {
         saveTimer?.Dispose();
         saveTimer = new Timer(_ => SaveNow(), null, 400, Timeout.Infinite);
-        if (App.UI != null) App.UI.TryEnqueue(() => Changed?.Invoke());
+        if (App.UI != null) App.UI.TryEnqueue(() =>
+        {
+            foreach (var d in Changed?.GetInvocationList() ?? Array.Empty<Delegate>())
+                try { ((Action)d)(); } catch (Exception e) { Log.Error("Settings change: " + e); }
+        });
     }
 
     public static void SaveNow()

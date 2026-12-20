@@ -216,7 +216,7 @@ public sealed class ScreenColorPicker
     {
         if (!Picking) return;
         Picking = false;
-        follow?.Stop(); follow = null;
+        Ui.Stop(follow); follow = null;
         if (hook != IntPtr.Zero) { Native.UnhookWindowsHookEx(hook); hook = IntPtr.Zero; }
         try { loupe?.Close(); } catch { }
         loupe = null;

@@ -51,13 +51,14 @@ public sealed class Pet
         if (on && timer == null)
         {
             body.Visibility = Visibility.Visible;
-            mode = Mode.Home; x = 0; until = DateTime.Now.AddSeconds(3);
+            // Comes out to say hello straight away, then goes about its day.
+            mode = Mode.Home; x = 0; until = DateTime.Now.AddSeconds(1.2);
             last = DateTime.Now;
             timer = Ui.Every(1 / 30.0, Tick);
         }
         else if (!on && timer != null)
         {
-            timer.Stop(); timer = null;
+            Ui.Stop(timer); timer = null;
             body.Visibility = Visibility.Collapsed;
         }
     }

@@ -112,7 +112,7 @@ public sealed class VolumePage : NotchPage
         t = Ui.Every(1.5, Update);
         return root;
     }
-    public override void Closed() => t?.Stop();
+    public override void Closed() => Ui.Stop(t);
 
     public override void Update()
     {

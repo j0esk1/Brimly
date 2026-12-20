@@ -89,7 +89,7 @@ public static class TimerAlarm
         RingOnce();
         timer = Ui.Every(1.6, () => { if ((DateTime.Now - started).TotalSeconds > 600) Stop(); else RingOnce(); });
     }
-    public static void Stop() { timer?.Stop(); timer = null; }
+    public static void Stop() { Ui.Stop(timer); timer = null; }
     public static void RingOnce()
     {
         try

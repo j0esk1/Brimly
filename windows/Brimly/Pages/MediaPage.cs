@@ -27,7 +27,7 @@ public sealed class MediaPage : NotchPage
         ticker = Ui.Every(0.5, () => seek?.Set(M.LivePosition(DateTime.Now), M.Duration));
         return root;
     }
-    public override void Closed() { ticker?.Stop(); ticker = null; }
+    public override void Closed() { Ui.Stop(ticker); ticker = null; }
 
     public override void Update()
     {

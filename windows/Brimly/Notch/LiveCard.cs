@@ -208,5 +208,5 @@ public sealed class LiveCard : IDisposable
         };
     }
 
-    public void Dispose() => ticker?.Stop();
+    public void Dispose() => Ui.Stop(ticker);
 }

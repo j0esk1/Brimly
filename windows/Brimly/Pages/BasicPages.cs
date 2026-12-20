@@ -205,7 +205,7 @@ public sealed class SystemPage : NotchPage
         t = Ui.Every(2, () => { SystemStats.Read(M); M.Gpu = Gpu.Percent; Update(); });
         return root;
     }
-    public override void Closed() { t?.Stop(); Gpu.Stop(); }
+    public override void Closed() { Ui.Stop(t); Gpu.Stop(); }
 
     public override void Update()
     {
@@ -253,7 +253,7 @@ public static class Gpu
         t = Ui.Every(1.5, () => Task.Run(Read));
         Task.Run(Read);
     }
-    public static void Stop() { t?.Stop(); t = null; }
+    public static void Stop() { Ui.Stop(t); t = null; }
 
     static void Read()
     {
@@ -294,7 +294,7 @@ public sealed class TimerPage : NotchPage
         tick = Ui.Every(0.1, Tick);
         return root;
     }
-    public override void Closed() { tick?.Stop(); }
+    public override void Closed() { Ui.Stop(tick); }
 
     void Tick()
     {

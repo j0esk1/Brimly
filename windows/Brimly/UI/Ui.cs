@@ -187,6 +187,39 @@ public static class Ui
         return el;
     }
 
+    /// A timed animation: calls `step` with 0→1 (already eased) every frame, then `done`.
+    /// Runs on the screen's refresh, so it finishes even if a page is swapped mid-way.
+    public static void Tween(double seconds, Action<double> step, Func<double, double>? ease = null, Action? done = null, double delay = 0)
+    {
+        ease ??= EaseOutExpo;
+        if (Prefs.S.ReduceMotion) seconds = Math.Min(seconds, 0.18);
+        double t = -delay;
+        step(ease(0));
+        Animator.Every(dt =>
+        {
+            t += dt;
+            if (t < 0) return true;
+            double k = seconds <= 0 ? 1 : Math.Min(1, t / seconds);
+            try { step(ease(k)); } catch (Exception e) { Log.Error("Tween: " + e); k = 1; }
+            if (k < 1) return true;
+            try { done?.Invoke(); } catch (Exception e) { Log.Error("Tween done: " + e); }
+            return false;
+        });
+    }
+    public static double EaseOutExpo(double k) => k >= 1 ? 1 : 1 - Math.Pow(2, -10 * k);
+    public static double EaseOutCubic(double k) => 1 - Math.Pow(1 - k, 3);
+    public static double EaseInCubic(double k) => k * k * k;
+    /// Ease out with a small overshoot, for things that pop into place.
+    public static double EaseOutBack(double k) { const double c = 1.5; return 1 + (c + 1) * Math.Pow(k - 1, 3) + c * Math.Pow(k - 1, 2); }
+
+    /// Stops a repeating timer from Every and lets it go.
+    public static void Stop(Microsoft.UI.Dispatching.DispatcherQueueTimer? t)
+    {
+        if (t == null) return;
+        t.Stop();
+        running.Remove(t);
+    }
+
     /// Opacity animation (linear-ish ease out).
     public static void Fade(UIElement el, double to, double seconds)
     {

@@ -48,8 +48,17 @@ public sealed class BrowsePage : NotchPage
     {
         M.HoldClosed = true;
         M.BeginClose();
-        if (Prefs.S.BrowseInDefault && u.Scheme is "http" or "https") Shell.Open(u.ToString());
-        else Browser.Shared.OpenWindow(u);
+        // Opened a moment later, once the notch has let go of the keyboard, so the new window
+        // keeps it (and the page's text box is never pulled away while it's still handling Enter).
+        Ui.Delay(0.05, () =>
+        {
+            try
+            {
+                if (Prefs.S.BrowseInDefault && u.Scheme is "http" or "https") Shell.Open(u.ToString());
+                else Browser.Shared.OpenWindow(u);
+            }
+            catch (Exception e) { Log.Error("NotchBrowse open: " + e); Checks.Set("NotchBrowse", "FAILED opening: " + e.Message); }
+        });
     }
 
     public override void Update()

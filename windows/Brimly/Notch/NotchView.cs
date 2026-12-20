@@ -165,18 +165,27 @@ public sealed class NotchView
             tr = p.Island ? th / 2 : (th > NotchModel.BarHeight ? 22 : Math.Min(12, NotchModel.BarHeight / 2));
         }
         double drop = p.Island ? 6 : (topBar && p.BarLowered ? NotchModel.BarHeight : 0);
-        // Closing: smooth, no bounce (Merge.notchSpring). Otherwise the bouncy open spring.
-        double resp = m.Closing ? 0.37 : 0.38, damp = m.Closing ? 1.0 : (open ? 0.8 : 0.82);
-        sw.To(tw, resp, damp); sh.To(th, resp, damp); sr.To(tr, resp, damp); sDrop.To(drop, 0.4, 0.82);
+        // Opening: a jelly-like bounce, the width leading and the height following a beat later.
+        // Closing: quick and smooth with no wobble. Small changes (activities): a gentle pop.
+        if (m.Closing) { sw.To(tw, 0.34, 0.94); sh.To(th, 0.3, 0.96); sr.To(tr, 0.32, 1); }
+        else if (open) { sw.To(tw, 0.42, 0.68); sh.To(th, 0.48, 0.74); sr.To(tr, 0.4, 0.8); }
+        else { sw.To(tw, 0.36, 0.7); sh.To(th, 0.38, 0.78); sr.To(tr, 0.36, 0.8); }
+        sDrop.To(drop, 0.4, 0.82);
 
-        if (open != shownOpen || force) SwapOpen(open);
-        if (open) UpdatePage();
-        UpdateCollapsed(force);
-        UpdateLiveStack();
-        UpdateWidgets();
-        pet.Sync();
-        bar?.Update();
+        Guard("pet", () => pet.Sync());
+        Guard("open", () => { if (open != shownOpen || force) SwapOpen(open); });
+        if (open) Guard("page", UpdatePage);
+        Guard("collapsed", () => UpdateCollapsed(force));
+        Guard("live", UpdateLiveStack);
+        Guard("widgets", UpdateWidgets);
+        Guard("bar", () => bar?.Update());
         Place();
+    }
+
+    /// One part of the redraw failing shouldn't stop the rest (it's logged for the report).
+    static void Guard(string part, Action a)
+    {
+        try { a(); } catch (Exception e) { Log.Error($"Redraw {part}: {e}"); }
     }
 
     void SwapOpen(bool open)
@@ -197,19 +206,37 @@ public sealed class NotchView
             var es = m.ExpandedSize;
             expandedHost.Width = Prefs.S.TopBar ? WindowWidth : es.Width;
             expandedHost.Height = Prefs.S.TopBar ? NotchModel.BarHeight + TopBarRow.DrawerHeight(m) : es.Height;
-            // Fades in and grows from 92%, anchored to the top, as the shape opens.
+            // The inside grows out of the notch: from 88% and a little higher up, fading in just
+            // behind the shape so it never looks pasted on top of it.
             expandedHost.Opacity = 0;
             expandedHost.CenterPoint = new Vector3((float)expandedHost.Width / 2, 0, 0);
-            var grow = new Spring(0.92, v => expandedHost.Scale = new Vector3((float)v, (float)v, 1));
-            grow.To(1, 0.38, 0.8);
-            Ui.Fade(expandedHost, 1, 0.22);
-            Ui.Fade(collapsedHost, Prefs.S.TopBar ? 1 : 0, 0.1);
+            expandedHost.Scale = new Vector3(0.88f, 0.88f, 1);
+            expandedHost.Translation = new Vector3(0, -12, 0);
+            var grow = new Spring(0, v =>
+            {
+                float s = (float)(0.88 + 0.12 * v);
+                expandedHost.Scale = new Vector3(s, s, 1);
+                expandedHost.Translation = new Vector3(0, (float)(-12 * (1 - v)), 0);
+            });
+            grow.To(1, 0.44, 0.76);
+            Ui.Tween(0.3, k => expandedHost.Opacity = k, Ui.EaseOutCubic, delay: 0.05);
+            collapsedHost.CenterPoint = new Vector3((float)collapsedHost.ActualWidth / 2, 0, 0);
+            if (!Prefs.S.TopBar)
+                Ui.Tween(0.12, k => { collapsedHost.Opacity = 1 - k; float s = (float)(1 - 0.08 * k); collapsedHost.Scale = new Vector3(s, s, 1); }, Ui.EaseInCubic);
             collapsedHost.IsHitTestVisible = Prefs.S.TopBar;
         }
         else
         {
             expandedHost.IsHitTestVisible = false;
-            Ui.Fade(expandedHost, 0, 0.12);
+            // The inside tucks back up into the notch as it shrinks.
+            double from = expandedHost.Opacity;
+            Ui.Tween(0.16, k =>
+            {
+                expandedHost.Opacity = from * (1 - k);
+                float s = (float)(1 - 0.07 * k);
+                expandedHost.Scale = new Vector3(s, s, 1);
+                expandedHost.Translation = new Vector3(0, (float)(-10 * k), 0);
+            }, Ui.EaseInCubic);
             Ui.Delay(0.15, () =>
             {
                 if (shownOpen) return;
@@ -220,7 +247,14 @@ public sealed class NotchView
             });
             // The resting content fades back in while the notch shrinks (Merge.duration × 0.4).
             collapsedHost.IsHitTestVisible = true;
-            Ui.Delay(Prefs.S.ReduceMotion ? 0 : 0.58 * 0.4, () => { if (!shownOpen) Ui.Fade(collapsedHost, 1, 0.3); });
+            collapsedHost.CenterPoint = new Vector3((float)collapsedHost.ActualWidth / 2, 0, 0);
+            Ui.Tween(0.34, k =>
+            {
+                if (shownOpen) return;
+                collapsedHost.Opacity = k;
+                float s = (float)(0.92 + 0.08 * k);
+                collapsedHost.Scale = new Vector3(s, s, 1);
+            }, Ui.EaseOutCubic, delay: Prefs.S.ReduceMotion ? 0 : 0.2);
         }
     }
 

@@ -351,7 +351,8 @@ public sealed class NotchWindow
         keyboardTaken = false;
         var ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_NOACTIVATE;
         SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex));
-        if (previousForeground != IntPtr.Zero && IsWindowVisible(previousForeground)) SetForegroundWindow(previousForeground);
+        // Only hand focus back if the notch still has it (not if a window it opened took it).
+        if (previousForeground != IntPtr.Zero && IsWindowVisible(previousForeground) && GetForegroundWindow() == hwnd) SetForegroundWindow(previousForeground);
         previousForeground = IntPtr.Zero;
     }
 

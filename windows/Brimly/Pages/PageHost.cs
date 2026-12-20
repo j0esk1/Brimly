@@ -38,6 +38,7 @@ public sealed class PageHost
     readonly Grid framed = new();
     NotchPage? current;
     FrameworkElement? currentEl;
+    UIElement? shownEl;
     Page shown = (Page)(-1);
     bool topBar;
     public NotchPage? Current => current;
@@ -91,6 +92,7 @@ public sealed class PageHost
         if (current.FullBleed && !topBar)
         {
             framed.Visibility = Visibility.Collapsed;
+            pageArea.Children.Clear(); shownEl = null;
             Root.Children.Clear();
             Root.Children.Add(framed);
             Root.Children.Add(el);
@@ -102,33 +104,40 @@ public sealed class PageHost
             if (Root.Children.Count > 1) { Root.Children.Clear(); Root.Children.Add(framed); }
             framed.Visibility = Visibility.Visible;
             var wrapped = topBar ? TopFrame(current, el) : (p == Page.Home ? el : Frame(current, el));
+            // Only the page we're leaving may stay while the new one slides in. Anything older
+            // (from a switch that was interrupted) goes now, so pages can never pile up.
+            var outgoingEl = shownEl;
+            for (int i = pageArea.Children.Count - 1; i >= 0; i--)
+                if (!ReferenceEquals(pageArea.Children[i], outgoingEl)) pageArea.Children.RemoveAt(i);
             pageArea.Children.Add(wrapped);
+            shownEl = wrapped;
             homeRow.Visibility = p == Page.Home && !topBar ? Visibility.Visible : Visibility.Collapsed;
             if (p == Page.Home && !topBar) BuildHomeRow();
-            if (animate && oldEl != null && pageArea.Children.Count > 1)
+            if (animate && oldEl != null && outgoingEl != null && pageArea.Children.Count > 1)
             {
-                // Pages slide like an iPhone: forward pushes in from the right, back from the left.
-                var outgoing = pageArea.Children[0];
+                // Forward pushes in from the right, back from the left: the new page glides in
+                // with a little depth (scale and fade) while the old one drifts away and fades.
+                var outgoing = outgoingEl;
+                outgoing.IsHitTestVisible = false;
                 double w = Math.Max(200, pageArea.ActualWidth);
-                if (Prefs.S.ReduceMotion)
+                double dir = forward ? 1 : -1;
+                float cx = (float)(w / 2), cy = (float)(Math.Max(100, pageArea.ActualHeight) / 2);
+                if (wrapped is FrameworkElement wf) wf.CenterPoint = new Vector3(cx, cy, 0);
+                if (outgoing is FrameworkElement of) of.CenterPoint = new Vector3(cx, cy, 0);
+                double inFrom = Prefs.S.ReduceMotion ? 0 : 0.34 * w, outTo = Prefs.S.ReduceMotion ? 0 : 0.18 * w;
+                wrapped.Opacity = 0;
+                Ui.Tween(0.2, k =>
                 {
-                    wrapped.Opacity = 0; Ui.Fade(wrapped, 1, 0.2); Ui.Fade(outgoing, 0, 0.15);
-                }
-                else
+                    outgoing.Opacity = 1 - k;
+                    outgoing.Translation = new Vector3((float)(-dir * outTo * k), 0, 0);
+                    float s = (float)(1 - 0.04 * k); outgoing.Scale = new Vector3(s, s, 1);
+                }, Ui.EaseInCubic, () => { if (pageArea.Children.Contains(outgoing)) pageArea.Children.Remove(outgoing); });
+                Ui.Tween(0.46, k =>
                 {
-                    double dir = forward ? 1 : -1;
-                    var s = new Spring(0, v =>
-                    {
-                        wrapped.Translation = new Vector3((float)(dir * w * (1 - v)), 0, 0);
-                        outgoing.Translation = new Vector3((float)(-dir * w * v), 0, 0);
-                    });
-                    wrapped.Translation = new Vector3((float)(dir * w), 0, 0);
-                    wrapped.Opacity = 0;
-                    s.To(1, 0.4, 0.86);
-                    Ui.Fade(wrapped, 1, 0.25);
-                    Ui.Fade(outgoing, 0, 0.25);
-                }
-                Ui.Delay(0.45, () => { if (pageArea.Children.Contains(outgoing)) pageArea.Children.Remove(outgoing); });
+                    wrapped.Opacity = Math.Min(1, k * 1.6);
+                    wrapped.Translation = new Vector3((float)(dir * inFrom * (1 - k)), 0, 0);
+                    float s = (float)(0.95 + 0.05 * k); wrapped.Scale = new Vector3(s, s, 1);
+                }, Ui.EaseOutExpo, delay: 0.04);
             }
             else while (pageArea.Children.Count > 1) pageArea.Children.RemoveAt(0);
         }
@@ -303,5 +312,5 @@ public sealed class InfoPanel : IDisposable
         return Ui.H(1, body, tip);
     }
 
-    public void Dispose() => timer.Stop();
+    public void Dispose() => Ui.Stop(timer);
 }

@@ -45,7 +45,7 @@ public sealed class CollapsedView : IDisposable
         if (micText != null && m.MicSince is DateTime s) micText.Text = Ui.Clock((now - s).TotalSeconds);
     }
 
-    public void Dispose() => ticker?.Stop();
+    public void Dispose() => Ui.Stop(ticker);
 
     FrameworkElement Leading(LiveActivity a, double size)
     {
