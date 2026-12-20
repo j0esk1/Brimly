@@ -101,11 +101,19 @@ Every row is UNTESTED on a real PC.
 | Incoming calls | Not possible | Windows doesn't tell apps about calls from other apps. |
 | Focus / Do not disturb | Not possible | Windows doesn't let apps read it. |
 
+## Windows-only (for now)
+
+- **Updates** (Settings → General → Updates): every 3 hours Brimly looks at this repo's latest GitHub
+  release. If it's newer, the notch asks first; Update downloads the zip for your PC, checks it against
+  GitHub's SHA-256, swaps the files in after Brimly quits, and restarts it. Settings are kept. Turn
+  the check off with the switch, or press Check now.
+- **Startpage** as a NotchBrowse search engine (Settings → General → NotchBrowse).
+
 ## Privacy
 
 Same as the Mac: everything stays on your PC. The only network use is the features that need it
 (weather, currency rates, speed test, NotchBrowse, downloading a WispAI model, Notch to Notch on your
-own network). See Settings → Legal.
+own network, and the update check, which asks GitHub for the latest release). See Settings → Legal.
 
 Connecting Claude Code or Cursor adds Brimly's hook to `.claude\settings.json` / `.cursor\hooks.json`
 in your user folder. A backup (`.brimly-backup`) is saved first, and disconnecting removes only

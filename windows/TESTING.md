@@ -84,6 +84,17 @@ Open the notch and try each tile or button:
 - [ ] **Side widgets**, **Notch eyes**, **Notch pet** (Settings → Fun): they appear and move.
 - [ ] **Break reminders** (Settings → Fun): a reminder shows at the time you set.
 
+## Fixed in 1.1: check these again
+
+- [ ] Hovering the notch opens it, every time (and clicking it does too).
+- [ ] Changing anything in Settings doesn't break the notch: it still opens afterwards.
+- [ ] Live activities go away on their own after a few seconds. Right-click the notch → Hide live activity also works.
+- [ ] Opening System from Home replaces the home page (nothing left showing underneath).
+- [ ] NotchBrowse: typing a website or a search and pressing Enter opens a window and loads the page, without Brimly closing.
+- [ ] Settings → Fun → Notch pet: the pet comes out a second or two after you turn it on (no restart).
+- [ ] Settings → General → Updates → Check now says you're up to date.
+- [ ] Settings → General → NotchBrowse: Startpage searches work.
+
 ## Phase 4: Notch to Notch, AI agents and WispAI
 
 **Notch to Notch** (needs a second computer running Brimly, Mac or Windows, on the same Wi‑Fi)

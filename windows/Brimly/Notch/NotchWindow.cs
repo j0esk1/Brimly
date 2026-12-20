@@ -282,12 +282,16 @@ public sealed class NotchWindow
 
     void OnPrefsChanged()
     {
-        view.ApplyTheme();
-        Place();
-        SyncAppBar();
+        // Each step on its own, so one problem can't leave the notch half-updated.
+        void Step(string n, Action a) { try { a(); } catch (Exception e) { Log.Error($"Settings change ({n}): {e}"); } }
+        Step("theme", view.ApplyTheme);
+        Step("place", Place);
+        Step("top bar", SyncAppBar);
         // Bouncy, so changing the length stretches the notch into place.
-        view.Rebuild();
-        UpdateRegion(force: true);
+        Step("redraw", () => view.Rebuild());
+        Step("region", () => UpdateRegion(force: true));
+        Step("hover", () => { hot = false; SetHot(true); });
+        if (!hiddenForFullScreen) Step("show", () => SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE));
     }
 
     // MARK: Click-through (window region)
@@ -364,8 +368,25 @@ public sealed class NotchWindow
 
     // MARK: Every second: timers, screens, full-screen apps, staying on top
 
+    DateTime? closingSeen;
+
+    /// Once a second: puts the notch right if anything left it stuck (a close that never
+    /// finished, the hover check stopped, the window hidden or not on top).
+    void SelfRepair()
+    {
+        if (Model.Closing)
+        {
+            closingSeen ??= DateTime.Now;
+            if ((DateTime.Now - closingSeen.Value).TotalSeconds > 2) { Log.Warn("Repair: finishing a stuck close"); closingSeen = null; Model.FinishClose(); }
+        }
+        else closingSeen = null;
+        if (hover != null && !hover.IsRunning) { Log.Warn("Repair: hover check restarted"); hover.Start(); }
+        if (!hiddenForFullScreen && !IsWindowVisible(hwnd)) { Log.Warn("Repair: notch shown again"); ShowWindow(hwnd, SW_SHOWNOACTIVATE); UpdateRegion(force: true); }
+    }
+
     void EverySecond()
     {
+        try { SelfRepair(); } catch (Exception e) { Log.Error("Repair: " + e); }
         Model.CheckTimers();
         if (Model.Expanded && (Model.Page == Page.System || Prefs.S.LeftWidget == WidgetKind.System || Prefs.S.RightWidget == WidgetKind.System))
         {
@@ -403,7 +424,7 @@ public sealed class NotchWindow
             if (!fs && fg != IntPtr.Zero && fg != hwnd && fg != GetShellWindow() && fg != GetDesktopWindow())
             {
                 var cls = ClassName(fg);
-                if (cls is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") && GetWindowRect(fg, out var wr))
+                if (cls is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") && !IsZoomed(fg) && GetWindowRect(fg, out var wr))
                 {
                     var mr = monitorRect;
                     fs = wr.Left <= mr.Left && wr.Top <= mr.Top && wr.Right >= mr.Right && wr.Bottom >= mr.Bottom;
