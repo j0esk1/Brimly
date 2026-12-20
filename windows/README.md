@@ -65,7 +65,7 @@ Every row is UNTESTED on a real PC.
 | Notch pet and Notch eyes | Same | |
 | Clipboard history | Same | |
 | Timer, stopwatch, Pomodoro | Same | |
-| Pinned Apps | Same | |
+| Pinned Apps | Different | Up to 8 apps on Windows (6 on the Mac), shown in a strip under the notch. |
 | NotchBrowse | Same | Uses Microsoft Edge WebView2. Minimising a window tucks it into the notch. |
 | Search (files, apps, folders) | Different | Uses Windows Search, so it finds what Windows has indexed. |
 | Search: sums, units, currency, emoji | Same | |

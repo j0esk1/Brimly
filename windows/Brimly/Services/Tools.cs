@@ -76,7 +76,7 @@ public sealed class Notes
 /// shortcuts (.lnk) or Store apps' shortcuts.
 public static class PinnedApps
 {
-    public const int Slots = 6;
+    public const int Slots = 8;          // Windows: 8 (the Mac app keeps 6)
     public static List<string> All = Store.Load("pinned", new List<string>()).Where(p => File.Exists(p)).ToList();
     static void Save() => Store.Save("pinned", All);
 

@@ -106,7 +106,7 @@ Open the notch and try each tile or button:
 ## New in 1.4: check these
 
 - [ ] Home → Pinned Apps doesn't open a page: the notch stays on Home and a strip of your pinned apps drops out under it. Pressing the button again tucks it away.
-- [ ] In the strip: clicking an app opens it; hovering shows ✕ to unpin; Add app lets you pin one (up to 6).
+- [ ] In the strip: clicking an app opens it; hovering shows ✕ to unpin; Add app lets you pin one (up to 8 on Windows).
 
 ## Phase 4: Notch to Notch, AI agents and WispAI
 

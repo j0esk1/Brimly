@@ -386,7 +386,7 @@ public sealed class NotchView
         dockSig = sig;
         if (want)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             int i = 0;
             if (apps.Count == 0)
                 row.Children.Add(Ui.PopIn(Ui.Text("No pinned apps yet", 11, FontWeights.Medium, C.W(0.5)), i++, 0.14));
@@ -395,8 +395,8 @@ public sealed class NotchView
                 var icon = new Border { Width = 30, Height = 30, HorizontalAlignment = HorizontalAlignment.Center, Child = P.Center(Ui.Icon(G.Apps, 18, C.W(0.6))) };
                 FileIcons.Fill(icon, path, 30);
                 var name = Ui.Text(Services.PinnedApps.Name(path), 9, FontWeights.Medium, C.W(0.75));
-                name.HorizontalAlignment = HorizontalAlignment.Center; name.TextTrimming = TextTrimming.CharacterEllipsis; name.MaxWidth = 66;
-                var cell = new Grid { Width = 72, Height = 54, CornerRadius = new CornerRadius(12) };
+                name.HorizontalAlignment = HorizontalAlignment.Center; name.TextTrimming = TextTrimming.CharacterEllipsis; name.MaxWidth = 60;
+                var cell = new Grid { Width = 64, Height = 54, CornerRadius = new CornerRadius(12) };
                 var v = Ui.V(3, icon, name); v.VerticalAlignment = VerticalAlignment.Center;
                 cell.Children.Add(v);
                 ToolTipService.SetToolTip(cell, "Open " + Services.PinnedApps.Name(path));
@@ -420,7 +420,7 @@ public sealed class NotchView
                                         Child = P.Center(Ui.Icon(G.Add, 13, C.W(0.6))) };
                 var label = Ui.Text("Add app", 9, FontWeights.Medium, C.W(0.5)); label.HorizontalAlignment = HorizontalAlignment.Center;
                 plus.HorizontalAlignment = HorizontalAlignment.Center;
-                var add = new Grid { Width = 72, Height = 54, CornerRadius = new CornerRadius(12) };
+                var add = new Grid { Width = 64, Height = 54, CornerRadius = new CornerRadius(12) };
                 var av = Ui.V(3, plus, label); av.VerticalAlignment = VerticalAlignment.Center;
                 add.Children.Add(av);
                 row.Children.Add(Ui.PopIn(Ui.Tap(add, Services.PinnedApps.Choose, C.Clear, C.W(0.1), 1.08), i++, 0.14));

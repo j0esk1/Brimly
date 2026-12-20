@@ -22,9 +22,9 @@ public sealed class AppsPage : NotchPage
         if (s == sig && root.Children.Count > 0) return;
         sig = s;
         root.Children.Clear(); root.ColumnDefinitions.Clear(); root.RowDefinitions.Clear();
-        int cols = Prefs.S.TopBar ? PinnedApps.Slots : 3;
+        int cols = Prefs.S.TopBar ? PinnedApps.Slots : 4;
         for (int i = 0; i < cols; i++) root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        for (int i = 0; i < PinnedApps.Slots / cols; i++) root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (int i = 0; i < (PinnedApps.Slots + cols - 1) / cols; i++) root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         for (int i = 0; i < PinnedApps.Slots; i++)
         {
             var el = i < PinnedApps.All.Count ? Slot(PinnedApps.All[i]) : EmptySlot();
