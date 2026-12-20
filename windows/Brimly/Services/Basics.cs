@@ -35,6 +35,39 @@ public static class Boot
     }
 }
 
+/// The power button at the top of the open notch (Windows only). Shuts the PC down like
+/// Start → Shut down: apps with unsaved work can still stop it and ask you first.
+public static class PowerOff
+{
+    static DateTime armedAt = DateTime.MinValue;
+    public static bool Armed => (DateTime.Now - armedAt).TotalSeconds < 3;
+
+    public static void Press()
+    {
+        var m = Notch.NotchModel.Shared;
+        if (!Armed)
+        {
+            armedAt = DateTime.Now;
+            m.Notify();
+            Ui.Delay(3.1, () => m.Notify());        // goes back to the plain button if not confirmed
+            return;
+        }
+        armedAt = DateTime.MinValue;
+        Log.Info("Shut down from the notch");
+        try
+        {
+            Shutdown.Run();
+            Prefs.SaveNow();
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown.exe", "/s /t 0") { CreateNoWindow = true, UseShellExecute = false });
+        }
+        catch (Exception e)
+        {
+            Log.Error("Shut down: " + e);
+            m.Show(new Notch.LiveActivity { Key = "power-off", Icon = G.Power, Color = C.Orange, Title = "Couldn't shut down", Detail = "Use the Start menu", Duration = 3 });
+        }
+    }
+}
+
 public static class Shutdown
 {
     public static void Run()

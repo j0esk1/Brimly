@@ -111,6 +111,8 @@ Every row is UNTESTED on a real PC.
 - **Wi‑Fi and Bluetooth switches**: two small toggles along the top of the open notch turn Wi‑Fi and
   Bluetooth on or off (Windows' own radio switches, like quick settings). Hide them in Settings →
   General → App.
+- **Power button**: next to them. The first click turns it red ("Shut down?"); a second click within
+  3 seconds shuts the PC down, like Start → Shut down (apps with unsaved work can still stop it).
 - **Pinned apps strip**: the Pinned Apps button doesn't open a page; it drops a strip of your pinned
   apps (with their icons) out under the notch, above the live activity cards. Click one to open it,
   hover for ✕ to unpin, or use Add app. Press the button again to tuck it away. (Top Bar style keeps

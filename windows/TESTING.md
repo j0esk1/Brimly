@@ -114,6 +114,10 @@ Open the notch and try each tile or button:
 - [ ] Open the notch: two small toggles sit top-left. The Wi‑Fi one turns Wi‑Fi off and on (you lose internet while it's off), and the Bluetooth one turns Bluetooth off and on. Each lights up when on.
 - [ ] Turning Wi‑Fi or Bluetooth on or off from Windows' quick settings updates the toggles too.
 
+## New in 1.7: check this (save your work first!)
+
+- [ ] Next to the Wi‑Fi and Bluetooth toggles is a power button. One click turns it red and says "Shut down?"; waiting 3 seconds puts it back. Clicking it again while red shuts the PC down.
+
 ## Phase 4: Notch to Notch, AI agents and WispAI
 
 **Notch to Notch** (needs a second computer running Brimly, Mac or Windows, on the same Wi‑Fi)

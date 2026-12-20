@@ -92,7 +92,7 @@ public sealed class SettingsWindow : Window
                 Row("Open at login", Switch(Services.Startup.Enabled, v => { Services.Startup.Enabled = v; P.OpenAtLogin = v; Save(); })),
                 Row("Show the notch on", Choice(P.Screen, Enum.GetValues<ScreenChoice>(), s => s == ScreenChoice.Main ? "Main screen" : "Screen with the mouse", v => { P.Screen = v; Save(); })),
                 Row("Hide when a game or video is full screen", Switch(P.HideInFullScreen, v => { P.HideInFullScreen = v; Save(); })),
-                Row("Wi‑Fi and Bluetooth switches in the notch", Switch(P.RadioToggles, v => { P.RadioToggles = v; Save(); }), "Two small toggles along the top of the open notch."),
+                Row("Wi‑Fi, Bluetooth and Power buttons in the notch", Switch(P.RadioToggles, v => { P.RadioToggles = v; Save(); }), "Small buttons along the top of the open notch. Power asks once more before it shuts down."),
                 Row("Run setup again", Button("Open setup", () => SetupWindow.Show()))),
             UpdatesSection(),
         };

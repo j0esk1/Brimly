@@ -84,7 +84,7 @@ public sealed class PageHost
     {
         var r = Services.Radios.Shared;
         bool show = !topBar && Prefs.S.RadioToggles;
-        string sig = $"{show}{r.HasWifi}{r.WifiOn}{r.HasBluetooth}{r.BluetoothOn}";
+        string sig = $"{show}{r.HasWifi}{r.WifiOn}{r.HasBluetooth}{r.BluetoothOn}{Services.PowerOff.Armed}";
         if (sig == radioSig) return;
         radioSig = sig;
         radios.Children.Clear();
@@ -94,6 +94,16 @@ public sealed class PageHost
                                       () => Services.Radios.Shared.Toggle(Windows.Devices.Radios.RadioKind.WiFi)));
         radios.Children.Add(RadioPill(G.Bluetooth, r.BluetoothOn, C.Indigo, r.BluetoothOn ? "Turn Bluetooth off" : "Turn Bluetooth on",
                                       () => Services.Radios.Shared.Toggle(Windows.Devices.Radios.RadioKind.Bluetooth)));
+        // Power: the first click asks ("Shut down?"), a second click within 3 seconds shuts down.
+        if (Services.PowerOff.Armed)
+        {
+            var g = new Grid { Height = 20, CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 0, 8, 0), Background = Ui.B(C.Red) };
+            var row = Ui.H(4, Ui.Icon(G.Power, 10, C.White), Ui.Text("Shut down?", 10, Microsoft.UI.Text.FontWeights.SemiBold));
+            row.VerticalAlignment = VerticalAlignment.Center;
+            g.Children.Add(row);
+            radios.Children.Add(Ui.Tap(g, Services.PowerOff.Press, C.Red, C.A(C.Red, 0.8), 1.06, "Click again to shut down this PC"));
+        }
+        else radios.Children.Add(RadioPill(G.Power, false, C.Red, "Shut down this PC", Services.PowerOff.Press));
     }
 
     static FrameworkElement RadioPill(string icon, bool on, Windows.UI.Color color, string help, Action toggle)
