@@ -64,6 +64,7 @@ public sealed class NotchView
         // Right-click the notch: Settings, Save report, Quit (the Mac's context menu).
         var menu = new MenuFlyout();
         void Item(string text, Action a) { var i = new MenuFlyoutItem { Text = text }; i.Click += (_, _) => a(); menu.Items.Add(i); }
+        Item("Hide live activity", () => m.DismissCurrent());
         Item("Settings…", () => m.OpenSettings());
         Item("Save report for the tester…", () => Report.SaveToDesktop(showResult: true));
         menu.Items.Add(new MenuFlyoutSeparator());

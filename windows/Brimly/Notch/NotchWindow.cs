@@ -95,6 +95,7 @@ public sealed class NotchWindow
         hover.Tick += (_, _) => { try { CheckHover(); } catch (Exception e) { HoverError("check", e); } };
         SetHot(true);
         Ui.Every(1, EverySecond);
+        Ui.Every(0.25, () => { if (!Model.Expanded) Model.ExpireActivities(); });
         Animator.Settled += () => UpdateRegion();
         SyncAppBar();
     }
@@ -169,7 +170,11 @@ public sealed class NotchWindow
             var p = e.GetCurrentPoint(view.Root).Position;
             Checks.Quiet("Hover (pointer event)", $"{(click ? "click" : "move")} at {p.X:0},{p.Y:0} (polled {lastPointer.X:0},{lastPointer.Y:0})");
             if (!HoverTarget().Contains(p)) return;
-            if (m.Activity is LiveActivity a && (a.Style == LiveActivity.Kind.Banner || a.Tap != null)) return;   // its own tap
+            if (m.Activity is LiveActivity a)
+            {
+                if (a.Style == LiveActivity.Kind.Banner || a.Tap != null) return;   // its own tap
+                if (click) { m.DismissCurrent(); return; }                          // click hides it
+            }
             if (!click && m.HoldClosed) return;
             m.HoldClosed = false;
             Log.Info(click ? "Notch opened by click" : "Notch opened by pointer event");
@@ -224,7 +229,8 @@ public sealed class NotchWindow
             return;
         }
         bool over = !prefs.TopBar && HoverTarget().Contains(p);
-        m.TickActivity(over || (prefs.TopBar && big.Contains(p)));
+        m.hoveringActivity = over || (prefs.TopBar && big.Contains(p));
+        m.TickActivity(m.hoveringActivity);
         if (prefs.TopBar) return;                      // Top Bar: nothing opens on hover; its buttons do
         if (m.HoldClosed) { if (over) return; m.HoldClosed = false; }
         if (m.Activity?.Style == LiveActivity.Kind.Banner) return;     // banners stay clickable

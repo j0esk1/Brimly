@@ -163,15 +163,34 @@ public sealed partial class NotchModel
         if (Activities.Of(a.Key) is ActivityKind k && !Prefs.S.IsOn(k)) return;
         if (Activity is LiveActivity cur)
         {
-            if (cur.Key == a.Key) Activity = a;                     // update in place (volume…)
+            if (cur.Key == a.Key)
+            {
+                // Update in place (volume…). Repeats don't keep it up forever: the same activity
+                // gets at most its own time plus a few seconds from when it first appeared.
+                Activity = a;
+                if (!a.Sticky)
+                {
+                    var cap = activityFirst.AddSeconds(Math.Max(a.Duration, 3) + 4);
+                    var want = DateTime.Now.AddSeconds(a.Duration);
+                    activityDeadline = want < cap ? want : cap;
+                }
+                Notify();
+                return;
+            }
             else if (a.Sticky) { queue.Insert(0, cur); Activity = a; }
             else if (cur.Sticky || cur.Style == LiveActivity.Kind.Banner) { if (queue.Count < 6) queue.Add(a); return; }
             else Activity = a;
         }
         else Activity = a;
+        activityFirst = DateTime.Now;
         activityDeadline = DateTime.Now.AddSeconds(a.Duration);
         Notify();
     }
+
+    DateTime activityFirst = DateTime.Now;
+    /// Longest anything stays up while you keep the pointer on it, and longest a sticky one
+    /// (a finished timer, a question from Claude) stays before it tucks itself away.
+    const double HoverCap = 20, StickyCap = 120;
 
     public void Dismiss(string key)
     {
@@ -186,17 +205,35 @@ public sealed partial class NotchModel
     {
         if (Activity?.Key == "timer-done") Services.TimerAlarm.Stop();
         if (queue.Count > 0) { Activity = queue[0]; queue.RemoveAt(0); } else Activity = null;
-        if (Activity != null) activityDeadline = DateTime.Now.AddSeconds(Activity.Duration);
+        if (Activity != null) { activityFirst = DateTime.Now; activityDeadline = DateTime.Now.AddSeconds(Activity.Duration); }
         Notify();
     }
 
     /// Called many times a second. Hovering a banner keeps it up.
     public void TickActivity(bool hovering)
     {
-        if (Activity is not LiveActivity a || a.Sticky) return;
-        if (hovering) { if (activityDeadline < DateTime.Now.AddSeconds(1)) activityDeadline = DateTime.Now.AddSeconds(1); return; }
-        if (DateTime.Now > activityDeadline) Advance();
+        if (Activity is not LiveActivity a) return;
+        var now = DateTime.Now;
+        double age = (now - activityFirst).TotalSeconds;
+        if (a.Sticky)
+        {
+            // Still there in its card under the open notch (and the Claude page) after this.
+            if (age > Math.Min(a.Duration, StickyCap)) Advance();
+            return;
+        }
+        if (hovering && age < HoverCap) { if (activityDeadline < now.AddSeconds(1)) activityDeadline = now.AddSeconds(1); return; }
+        if (now > activityDeadline) Advance();
     }
+
+    /// Checked four times a second on its own timer, so nothing else can hold an activity up.
+    public void ExpireActivities()
+    {
+        if (Activity is not LiveActivity a) return;
+        double age = (DateTime.Now - activityFirst).TotalSeconds;
+        double limit = a.Sticky ? Math.Min(a.Duration, StickyCap) : Math.Max(a.Duration, 1) + HoverCap;
+        if (age > limit || (!a.Sticky && !hoveringActivity && DateTime.Now > activityDeadline)) Advance();
+    }
+    public bool hoveringActivity;
 
     /// What's going on right now, as separate cards under the open notch (liveItems).
     public List<LiveItem> LiveItems

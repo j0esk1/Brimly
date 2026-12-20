@@ -53,6 +53,9 @@ public sealed class Prefs
     public ScreenChoice Screen { get; set; } = ScreenChoice.Main;
     public bool HideInFullScreen { get; set; } = true;
     public bool OpenAtLogin { get; set; } = true;
+    /// Look for a new version on GitHub every three hours, and ask before installing it.
+    public bool AutoUpdate { get; set; } = true;
+    public DateTime? LastUpdateCheck { get; set; }
     public bool LoginSetUp { get; set; }
     /// Install id for Notch to Notch (same role as the Mac's n2n.id).
     public string NearbyId { get; set; } = Guid.NewGuid().ToString().ToUpperInvariant();

@@ -30,6 +30,7 @@ public static class Boot
         Try("Rewind", () => Rewind.Shared.Start(m));
         Try("Breaks", () => Breaks.Shared.Start(m));
         Try("Per-app volume", () => AppVolume.Shared.Start());
+        Try("Updates", Updater.Shared.Start);
     }
 }
 

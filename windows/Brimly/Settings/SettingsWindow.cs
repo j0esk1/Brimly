@@ -92,6 +92,7 @@ public sealed class SettingsWindow : Window
                 Row("Show the notch on", Choice(P.Screen, Enum.GetValues<ScreenChoice>(), s => s == ScreenChoice.Main ? "Main screen" : "Screen with the mouse", v => { P.Screen = v; Save(); })),
                 Row("Hide when a game or video is full screen", Switch(P.HideInFullScreen, v => { P.HideInFullScreen = v; Save(); })),
                 Row("Run setup again", Button("Open setup", () => SetupWindow.Show()))),
+            UpdatesSection(),
         };
 
         parts.Add(Heading("Live activities"));
@@ -200,6 +201,31 @@ public sealed class SettingsWindow : Window
             Row("Status", buttons, status),
             Row("Chats", Button("Clear all chats", () => { w.ClearChats(); }), "Chats are only saved on this PC."),
             Row("", null, "WispAI runs a language model on this PC's graphics card through WebGPU in Microsoft Edge WebView2, the same way the WispAI web app does. The model downloads once from Hugging Face; after that, chats work offline and never leave your PC."));
+    }
+
+    // ---------- Updates ----------
+    FrameworkElement UpdatesSection()
+    {
+        var u = Services.Updater.Shared;
+        var status = Note(u.Status);
+        var install = Button("Update now", () => _ = u.Install(), accent: true);
+        var check = Button("Check now", () => _ = u.Check(manual: true));
+        void Refresh()
+        {
+            status.Text = u.Status;
+            install.Visibility = u.NewVersion != null ? Visibility.Visible : Visibility.Collapsed;
+            install.IsEnabled = check.IsEnabled = !u.Busy;
+        }
+        u.Changed += Refresh;
+        status.Unloaded += (_, _) => u.Changed -= Refresh;
+        Refresh();
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        buttons.Children.Add(check); buttons.Children.Add(install);
+        return Section("Updates",
+            Row("Check for updates every 3 hours", Switch(P.AutoUpdate, v => { P.AutoUpdate = v; Save(); }),
+                "Looks for a new version of Brimly on GitHub. It always asks before updating, then restarts by itself."),
+            Row($"Version {Report.Version}", buttons),
+            status);
     }
 
     // ---------- Fun ----------
