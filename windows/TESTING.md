@@ -84,7 +84,7 @@ Open the notch and try each tile or button:
 - [ ] **Side widgets**, **Notch eyes**, **Notch pet** (Settings → Fun): they appear and move.
 - [ ] **Break reminders** (Settings → Fun): a reminder shows at the time you set.
 
-## Fixed in 1.1: check these again
+## Fixed in 1.2: check these again
 
 - [ ] Hovering the notch opens it, every time (and clicking it does too).
 - [ ] Changing anything in Settings doesn't break the notch: it still opens afterwards.

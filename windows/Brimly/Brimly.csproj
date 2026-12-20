@@ -22,7 +22,7 @@
     <LangVersion>12</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Brimly</Product>
     <Copyright>GPL-3.0-or-later</Copyright>
     <!-- Warnings that are noise for this app (platform checks are done at runtime). -->

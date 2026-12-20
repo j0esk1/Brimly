@@ -13,7 +13,7 @@ namespace Brimly.Services;
 public sealed class Updater
 {
     public static Updater Shared { get; } = new();
-    const string Repo = "alsojosephcarter-netizen/Brimly";
+    const string Repo = "j0esk1/Brimly";
     public const double EveryHours = 3;
 
     public string Status { get; private set; } = "Not checked yet";
