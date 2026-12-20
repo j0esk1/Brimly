@@ -75,7 +75,11 @@ public sealed class NotchView
         Item("Quit Brimly", App.Quit);
         shell.ContextFlyout = menu;
 
-        shell.PointerWheelChanged += OnWheel;
+        // handledEventsToo: buttons and scroll areas inside the page would otherwise swallow
+        // the wheel and the drag, and swiping never reached the notch.
+        shell.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(OnWheel), true);
+        shell.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnPress), true);
+        shell.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(OnRelease), true);
         ApplyTheme();
         Rebuild(force: true);
     }
@@ -162,7 +166,7 @@ public sealed class NotchView
         if (topBar)
         {
             tw = WindowWidth;
-            th = NotchModel.BarHeight + TopBarRow.DrawerHeight(m);
+            th = NotchModel.TopBarHeight + TopBarRow.DrawerHeight(m);
             tr = th > NotchModel.BarHeight + 1 ? 18 : 0;
         }
         else if (open) { tw = es.Width; th = es.Height; tr = p.Island ? 30 : 26; }
@@ -171,7 +175,7 @@ public sealed class NotchView
             tw = cs.Width; th = cs.Height;
             tr = p.Island ? th / 2 : (th > NotchModel.BarHeight ? 22 : Math.Min(12, NotchModel.BarHeight / 2));
         }
-        double drop = p.Island ? 6 : (topBar && p.BarLowered ? NotchModel.BarHeight : 0);
+        double drop = p.Island ? 6 : (topBar && p.BarLowered ? NotchModel.TopBarHeight : 0);
         // Opening: a jelly-like bounce, the width leading and the height following a beat later.
         // Closing: quick and smooth with no wobble. Small changes (activities): a gentle pop.
         if (m.Closing) { sw.To(tw, 0.34, 0.94); sh.To(th, 0.3, 0.96); sr.To(tr, 0.32, 1); }
@@ -213,7 +217,7 @@ public sealed class NotchView
             pageHost.Show(m.Page, animate: false);
             var es = m.ExpandedSize;
             expandedHost.Width = Prefs.S.TopBar ? WindowWidth : es.Width;
-            expandedHost.Height = Prefs.S.TopBar ? NotchModel.BarHeight + TopBarRow.DrawerHeight(m) : es.Height;
+            expandedHost.Height = Prefs.S.TopBar ? NotchModel.TopBarHeight + TopBarRow.DrawerHeight(m) : es.Height;
             // The inside grows out of the notch: from 88% and a little higher up, fading in just
             // behind the shape so it never looks pasted on top of it.
             expandedHost.Opacity = 0;
@@ -273,7 +277,7 @@ public sealed class NotchView
         if (Prefs.S.TopBar)
         {
             expandedHost.Width = WindowWidth;
-            expandedHost.Height = NotchModel.BarHeight + TopBarRow.DrawerHeight(m);
+            expandedHost.Height = NotchModel.TopBarHeight + TopBarRow.DrawerHeight(m);
         }
         else { expandedHost.Width = es.Width; expandedHost.Height = es.Height; }
         pageHost.Show(m.Page, animate: true);
@@ -491,7 +495,7 @@ public sealed class NotchView
         var es = m.ExpandedSize;
         double drop = sDrop.Value;
         if (Prefs.S.TopBar)
-            return new Rect(0, 0, WindowWidth, drop + NotchModel.BarHeight + TopBarRow.DrawerHeight(m) + 10);
+            return new Rect(0, 0, WindowWidth, drop + NotchModel.TopBarHeight + TopBarRow.DrawerHeight(m) + 10);
         double tall = es.Height + m.LiveStackHeight + drop;
         double wide = es.Width + (m.ShowsWidgets ? 2 * (m.WidgetSide + NotchModel.WidgetGap) : 0);
         var a = new Rect(Cx - es.Width / 2, 0, es.Width, tall);
@@ -509,19 +513,61 @@ public sealed class NotchView
 
     public Rect? PetRect => pet.Bounds;
 
-    // Two-finger swipe (horizontal scroll) on the home page flips between tile pages.
+    // Swiping between the home page's tiles, three ways:
+    //  - two-finger swipe left/right on a touchpad (horizontal scroll),
+    //  - the mouse wheel (one notch = one page),
+    //  - click-and-drag sideways with the mouse, or drag with a finger on a touchscreen.
     double swipe;
-    DateTime lastWheel = DateTime.MinValue;
+    DateTime lastWheel = DateTime.MinValue, lastFlip = DateTime.MinValue;
+    Point? pressAt;
+
+    bool CanSwipe => m.Expanded && !m.Closing && m.Page == Page.Home && m.HomePageCount > 1;
+
+    void Flip(int dir)
+    {
+        if ((DateTime.Now - lastFlip).TotalSeconds < 0.32) return;      // one swipe, one page
+        int before = m.HomePage;
+        m.NavForward = dir > 0;
+        m.SetHomePage(m.HomePage + dir);
+        if (m.HomePage != before) lastFlip = DateTime.Now;
+    }
+
     void OnWheel(object sender, PointerRoutedEventArgs e)
     {
-        if (!m.Expanded || m.Closing || m.Page != Page.Home) return;
-        var pt = e.GetCurrentPoint(shell);
-        int d = pt.Properties.MouseWheelDelta;
-        if ((DateTime.Now - lastWheel).TotalSeconds > 0.4) swipe = 0;
-        lastWheel = DateTime.Now;
-        swipe += pt.Properties.IsHorizontalMouseWheel ? d : -d;
-        if (swipe > 100) { m.SetHomePage(m.HomePage + 1); swipe = -1000; }
-        if (swipe < -100 && swipe > -900) { m.SetHomePage(m.HomePage - 1); swipe = -1000; }
-        e.Handled = true;
+        try
+        {
+            if (!CanSwipe) return;
+            var pt = e.GetCurrentPoint(shell);
+            int d = pt.Properties.MouseWheelDelta;
+            bool horizontal = pt.Properties.IsHorizontalMouseWheel;
+            if ((DateTime.Now - lastWheel).TotalSeconds > 0.3) swipe = 0;
+            lastWheel = DateTime.Now;
+            // Touchpads send lots of small steps; a mouse wheel sends 120 per notch.
+            swipe += horizontal ? d : -d;
+            double need = horizontal ? 60 : 100;
+            if (swipe >= need) { Flip(1); swipe = 0; }
+            else if (swipe <= -need) { Flip(-1); swipe = 0; }
+            e.Handled = true;
+        }
+        catch (Exception x) { Log.Error("Swipe (wheel): " + x); }
+    }
+
+    void OnPress(object sender, PointerRoutedEventArgs e)
+    {
+        pressAt = CanSwipe ? e.GetCurrentPoint(shell).Position : null;
+    }
+
+    void OnRelease(object sender, PointerRoutedEventArgs e)
+    {
+        try
+        {
+            if (pressAt is not Point a || !CanSwipe) return;
+            var b = e.GetCurrentPoint(shell).Position;
+            pressAt = null;
+            double dx = b.X - a.X, dy = b.Y - a.Y;
+            // Dragging the page left shows the next one, like a phone.
+            if (Math.Abs(dx) > 50 && Math.Abs(dx) > Math.Abs(dy) * 1.5) Flip(dx < 0 ? 1 : -1);
+        }
+        catch (Exception x) { Log.Error("Swipe (drag): " + x); }
     }
 }

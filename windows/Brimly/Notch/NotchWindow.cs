@@ -223,7 +223,8 @@ public sealed class NotchWindow
             if (big.Contains(p) || m.HoldOpen || Services.Camera.Shared.Recording) outsideSince = null;
             else if (outsideSince is DateTime t)
             {
-                if ((DateTime.Now - t).TotalSeconds > 0.25) { outsideSince = null; m.BeginClose(); }
+                // Top Bar waits longer: its drawer is wide and easy to slip off for a moment.
+                if ((DateTime.Now - t).TotalSeconds > (prefs.TopBar ? 0.7 : 0.25)) { outsideSince = null; m.BeginClose(); }
             }
             else outsideSince = DateTime.Now;
             return;
@@ -452,9 +453,9 @@ public sealed class NotchWindow
             if (want)
             {
                 if (!appBar) { d.uCallbackMessage = RegisterWindowMessage("BrimlyAppBar"); SHAppBarMessage(0, ref d); appBar = true; }
-                d.rc = new RECT { Left = monitorRect.Left, Top = monitorRect.Top, Right = monitorRect.Right, Bottom = monitorRect.Top + (int)Math.Round(NotchModel.BarHeight * scale) };
+                d.rc = new RECT { Left = monitorRect.Left, Top = monitorRect.Top, Right = monitorRect.Right, Bottom = monitorRect.Top + (int)Math.Round(NotchModel.TopBarHeight * scale) };
                 SHAppBarMessage(2, ref d);
-                d.rc.Bottom = d.rc.Top + (int)Math.Round(NotchModel.BarHeight * scale);
+                d.rc.Bottom = d.rc.Top + (int)Math.Round(NotchModel.TopBarHeight * scale);
                 SHAppBarMessage(3, ref d);
                 Checks.Set("Top Bar space", "reserved " + d.rc);
             }

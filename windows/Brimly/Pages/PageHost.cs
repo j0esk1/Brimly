@@ -67,7 +67,7 @@ public sealed class PageHost
         framed.Children.Add(cols);
         Grid.SetRow(homeRow, 1);
         framed.Children.Add(homeRow);
-        framed.Padding = topBar ? new Thickness(28, NotchModel.BarHeight + 14, 28, 16) : new Thickness(20, NotchModel.BarHeight + 8, 20, 16);
+        framed.Padding = topBar ? new Thickness(28, NotchModel.TopBarHeight + 14, 28, 16) : new Thickness(20, NotchModel.BarHeight + 8, 20, 16);
         Root.Children.Add(framed);
     }
 

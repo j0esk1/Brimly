@@ -22,6 +22,8 @@ public sealed partial class NotchModel
     }
 
     public const double BarHeight = 32;          // Windows has no menu bar; the Mac's is about 32–38
+    /// Top Bar style is taller than the closed notch, so its buttons are easy to hit.
+    public const double TopBarHeight = 44;
     public const double ExpandedW = 580, ExpandedH = 300;
     public static double CollapsedW => Names.Width(Prefs.S.Length);
     public static double ActivityW => CollapsedW + 90;

@@ -9,10 +9,10 @@ namespace Brimly.Notch;
 /// so Brimly reserves the strip like the taskbar does: maximised windows sit just below it.
 public sealed class TopBarRow
 {
-    public readonly Grid Root = new() { VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(12, 0, 12, 0) };
+    public readonly Grid Root = new() { VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(14, 0, 14, 0) };
     readonly NotchModel m;
-    readonly StackPanel left = Ui.H(4), right = Ui.H(4);
-    readonly TextBlock clock = Ui.Text("", 12);
+    readonly StackPanel left = Ui.H(6), right = Ui.H(6);
+    readonly TextBlock clock = Ui.Text("", 14, FontWeights.Medium);
     readonly Grid middle = new() { HorizontalAlignment = HorizontalAlignment.Center };
     string sig = "";
     CollapsedView? live;
@@ -21,8 +21,9 @@ public sealed class TopBarRow
     public TopBarRow(NotchModel model)
     {
         m = model;
-        left.Height = right.Height = NotchModel.BarHeight;
+        left.Height = right.Height = NotchModel.TopBarHeight;
         left.VerticalAlignment = right.VerticalAlignment = middle.VerticalAlignment = VerticalAlignment.Top;
+        middle.Margin = new Thickness(0, (NotchModel.TopBarHeight - NotchModel.BarHeight) / 2, 0, 0);
         Root.Children.Add(left);
         right.HorizontalAlignment = HorizontalAlignment.Right;
         Root.Children.Add(right);
@@ -36,18 +37,18 @@ public sealed class TopBarRow
     {
         if (m.Expanded && !m.Closing && m.Page != Page.Home) return PageHeight(m);
         if (m.Expanded) return 0;
-        if (m.Activity is LiveActivity a && a.Style == LiveActivity.Kind.Banner) return NotchModel.BarHeight + 70;
+        if (m.Activity is LiveActivity a && a.Style == LiveActivity.Kind.Banner) return NotchModel.TopBarHeight + 70;
         return 0;
     }
 
     /// Pages are wide and short in Top Bar.
     public static double PageHeight(NotchModel m) => m.Page switch
     {
-        Page.Mirror or Page.Player => m.ExpandedSize.Height - NotchModel.BarHeight,
+        Page.Mirror or Page.Player => m.ExpandedSize.Height - NotchModel.TopBarHeight,
         Page.Media => 150, Page.Clipboard => 180, Page.System => 160, Page.Timer => 130, Page.Apps => 130,
         Page.Weather => 150, Page.Volume => 200, Page.Search => 330, Page.Notes => 280,
         Page.Claude => Prefs.S.AiTool == AITool.Wisp ? 340 : 270, Page.Colors => 160, Page.Speed => 140,
-        Page.Browse => 190, Page.Nearby => 260, _ => Math.Max(170, m.ExpandedSize.Height - NotchModel.BarHeight),
+        Page.Browse => 190, Page.Nearby => 260, _ => Math.Max(170, m.ExpandedSize.Height - NotchModel.TopBarHeight),
     };
 
     public static (string icon, Windows.UI.Color color, string blurb) Look(Page p) => p switch
@@ -72,8 +73,9 @@ public sealed class TopBarRow
 
     FrameworkElement Item(string icon, Windows.UI.Color color, string label, Action action)
     {
-        var g = new Grid { Width = 30, Height = 26, CornerRadius = new CornerRadius(8) };
-        var i = Ui.Icon(icon, 13, color); i.HorizontalAlignment = HorizontalAlignment.Center;
+        // Big targets: the whole 44×38 square takes the click, not just the icon.
+        var g = new Grid { Width = 44, Height = 38, CornerRadius = new CornerRadius(10), Background = Ui.B(C.Clear), VerticalAlignment = VerticalAlignment.Center };
+        var i = Ui.Icon(icon, 17, color); i.HorizontalAlignment = HorizontalAlignment.Center; i.VerticalAlignment = VerticalAlignment.Center;
         g.Children.Add(i);
         return Ui.Tap(g, action, C.Clear, C.W(0.14), 1.06, label);
     }

@@ -97,6 +97,12 @@ Open the notch and try each tile or button:
 - [ ] Pinned Apps shows each app's real icon.
 - [ ] Opening Pinned Apps drops a strip of your pinned apps out under the notch (above any live activity cards); clicking one opens it. It tucks away when you leave the page.
 
+## New in 1.3: check these
+
+- [ ] Home page with more than one page of tiles: two-finger swipe on the touchpad, the mouse wheel, and click-and-drag sideways each move one page.
+- [ ] Top Bar style: the bar is taller, and its buttons are easy to hit with the mouse.
+- [ ] Top Bar style: moving the mouse around an open page doesn't make it close by accident.
+
 ## Phase 4: Notch to Notch, AI agents and WispAI
 
 **Notch to Notch** (needs a second computer running Brimly, Mac or Windows, on the same Wi‑Fi)
