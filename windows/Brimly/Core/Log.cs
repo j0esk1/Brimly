@@ -54,5 +54,6 @@ public static class Checks
         results[feature] = result;
         Log.Info($"CHECK {feature}: {result}");
     }
+    public static void Quiet(string feature, string result) => results[feature] = result;
     public static IEnumerable<KeyValuePair<string, string>> All => results.OrderBy(k => k.Key);
 }

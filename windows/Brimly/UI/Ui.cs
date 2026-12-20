@@ -202,12 +202,17 @@ public static class Ui
         });
     }
 
+    /// Running timers are kept here: a timer nothing refers to can be garbage-collected and
+    /// silently stop, which once left the notch stuck half-closed and unable to open again.
+    static readonly HashSet<Microsoft.UI.Dispatching.DispatcherQueueTimer> running = new();
+
     public static void Delay(double seconds, Action a)
     {
         var t = App.UI.CreateTimer();
         t.Interval = TimeSpan.FromSeconds(Math.Max(0.001, seconds));
         t.IsRepeating = false;
-        t.Tick += (_, _) => { try { a(); } catch (Exception e) { Log.Error("Delayed: " + e); } };
+        running.Add(t);
+        t.Tick += (_, _) => { running.Remove(t); try { a(); } catch (Exception e) { Log.Error("Delayed: " + e); } };
         t.Start();
     }
 
@@ -217,6 +222,7 @@ public static class Ui
         t.Interval = TimeSpan.FromSeconds(seconds);
         t.IsRepeating = true;
         t.Tick += (_, _) => { try { a(); } catch (Exception e) { Log.Error("Timer: " + e); } };
+        running.Add(t);
         t.Start();
         return t;
     }

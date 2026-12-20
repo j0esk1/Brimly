@@ -1,6 +1,7 @@
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 using static Brimly.Native;
 
@@ -48,6 +49,10 @@ public sealed class NotchWindow
         view = new NotchView(Model);
         var root = new Grid { Background = null };
         root.Children.Add(view.Root);
+        // The window only exists where the notch is drawn (see UpdateRegion), so any pointer the
+        // window sees is on the notch. This works even if the polled position below is off.
+        root.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler((_, e) => PointerOnNotch(e, click: false)), true);
+        root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) => PointerOnNotch(e, click: true)), true);
         win.Content = root;
         hwnd = WinRT.Interop.WindowNative.GetWindowHandle(win);
 
@@ -87,7 +92,7 @@ public sealed class NotchWindow
         Services.SystemMessages.DisplayChanged += () => Ui.OnUI(() => { Place(); UpdateRegion(force: true); });
         Services.Boot.StartAll(Model);
         hover = App.UI.CreateTimer();
-        hover.Tick += (_, _) => { try { CheckHover(); } catch (Exception e) { Log.Error("Hover: " + e); } };
+        hover.Tick += (_, _) => { try { CheckHover(); } catch (Exception e) { HoverError("check", e); } };
         SetHot(true);
         Ui.Every(1, EverySecond);
         Animator.Settled += () => UpdateRegion();
@@ -149,20 +154,63 @@ public sealed class NotchWindow
         return new Point((c.X - placed.Left) / scale, (c.Y - placed.Top) / scale);
     }
 
+    DateTime? closingSince;
+    string lastHoverError = "";
+    int hoverTicks;
+    Point lastPointer;
+
+    /// The pointer is somewhere on the notch window (it only exists where the notch is drawn).
+    void PointerOnNotch(PointerRoutedEventArgs e, bool click)
+    {
+        try
+        {
+            var m = Model;
+            if (m.Expanded || m.Closing || Prefs.S.TopBar || hiddenForFullScreen) return;
+            var p = e.GetCurrentPoint(view.Root).Position;
+            Checks.Quiet("Hover (pointer event)", $"{(click ? "click" : "move")} at {p.X:0},{p.Y:0} (polled {lastPointer.X:0},{lastPointer.Y:0})");
+            if (!HoverTarget().Contains(p)) return;
+            if (m.Activity is LiveActivity a && (a.Style == LiveActivity.Kind.Banner || a.Tap != null)) return;   // its own tap
+            if (!click && m.HoldClosed) return;
+            m.HoldClosed = false;
+            Log.Info(click ? "Notch opened by click" : "Notch opened by pointer event");
+            OpenNotch();
+        }
+        catch (Exception x) { Log.Error("Pointer on notch: " + x); }
+    }
+
+    /// Where the pointer counts as on the closed notch: the pill, a little wider, and the very top
+    /// edge above it, since on Windows people fling the pointer to the top of the screen.
+    Rect HoverTarget()
+    {
+        var pill = view.PillRect();
+        return new Rect(pill.X - 12, -2, pill.Width + 24, pill.Height + 2 + 4);
+    }
+
     void CheckHover()
     {
         var p = PointerLocal();
+        lastPointer = p;
         var m = Model;
         var prefs = Prefs.S;
         double cx = view.WindowWidth / 2;
         bool near = p.Y < 260 && p.Y > -20 && (prefs.TopBar || Math.Abs(p.X - cx) < 520) && p.X > -50 && p.X < view.WindowWidth + 50;
         SetHot(near || m.Expanded || m.Closing || m.Activity != null || view.Animating);
-        UpdateRegion();
+        // Kept apart so a drawing problem can never stop the notch from opening.
+        try { UpdateRegion(); } catch (Exception e) { HoverError("region", e); }
+        if (++hoverTicks % 30 == 0)
+            Checks.Quiet("Hover (polled)", $"pointer {p.X:0},{p.Y:0} target {HoverTarget()} expanded {m.Expanded} closing {m.Closing} holdClosed {m.HoldClosed} activity {m.Activity?.Key ?? "none"} hidden {hiddenForFullScreen} scale {scale:0.##} window {placed}");
         if (hiddenForFullScreen) return;
 
         var pill = view.PillRect();
         var big = view.BigRect();
-        if (m.Closing) return;
+        // A close that never finished (its timer lost) would otherwise block opening for good.
+        if (m.Closing)
+        {
+            closingSince ??= DateTime.Now;
+            if ((DateTime.Now - closingSince.Value).TotalSeconds > 2) { Log.Warn("Close never finished: finishing it now"); closingSince = null; m.FinishClose(); }
+            return;
+        }
+        closingSince = null;
         if (m.Expanded)
         {
             m.TickActivity(false);
@@ -175,12 +223,22 @@ public sealed class NotchWindow
             else outsideSince = DateTime.Now;
             return;
         }
-        bool over = !prefs.TopBar && pill.Contains(p);
+        bool over = !prefs.TopBar && HoverTarget().Contains(p);
         m.TickActivity(over || (prefs.TopBar && big.Contains(p)));
         if (prefs.TopBar) return;                      // Top Bar: nothing opens on hover; its buttons do
         if (m.HoldClosed) { if (over) return; m.HoldClosed = false; }
         if (m.Activity?.Style == LiveActivity.Kind.Banner) return;     // banners stay clickable
         if (over) OpenNotch();
+    }
+
+    /// Logs a hover problem once (not 60 times a second) and keeps it for the report.
+    void HoverError(string where, Exception e)
+    {
+        var key = where + e.GetType().Name + e.Message;
+        if (key == lastHoverError) return;
+        lastHoverError = key;
+        Log.Error($"Hover {where}: {e}");
+        Checks.Set("Hover error", $"{where}: {e.GetType().Name}: {e.Message}");
     }
 
     /// Opens the notch (openNotch in main.swift).
