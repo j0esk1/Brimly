@@ -69,6 +69,40 @@ public sealed class PageHost
         framed.Children.Add(homeRow);
         framed.Padding = topBar ? new Thickness(28, NotchModel.TopBarHeight + 14, 28, 16) : new Thickness(20, NotchModel.BarHeight + 8, 20, 16);
         Root.Children.Add(framed);
+        radios.HorizontalAlignment = HorizontalAlignment.Left;
+        radios.VerticalAlignment = VerticalAlignment.Top;
+        radios.Margin = new Thickness(18, 7, 0, 0);
+        if (!topBar) Root.Children.Add(radios);
+        UpdateRadios();
+    }
+
+    // Windows only: Wi‑Fi and Bluetooth switches in the empty strip along the top of the open notch.
+    readonly StackPanel radios = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
+    string radioSig = "";
+
+    void UpdateRadios()
+    {
+        var r = Services.Radios.Shared;
+        bool show = !topBar && Prefs.S.RadioToggles;
+        string sig = $"{show}{r.HasWifi}{r.WifiOn}{r.HasBluetooth}{r.BluetoothOn}";
+        if (sig == radioSig) return;
+        radioSig = sig;
+        radios.Children.Clear();
+        radios.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show) return;
+        radios.Children.Add(RadioPill(r.WifiOn ? G.Wifi : G.WifiOff, r.WifiOn, C.Blue, r.WifiOn ? "Turn Wi‑Fi off" : "Turn Wi‑Fi on",
+                                      () => Services.Radios.Shared.Toggle(Windows.Devices.Radios.RadioKind.WiFi)));
+        radios.Children.Add(RadioPill(G.Bluetooth, r.BluetoothOn, C.Indigo, r.BluetoothOn ? "Turn Bluetooth off" : "Turn Bluetooth on",
+                                      () => Services.Radios.Shared.Toggle(Windows.Devices.Radios.RadioKind.Bluetooth)));
+    }
+
+    static FrameworkElement RadioPill(string icon, bool on, Windows.UI.Color color, string help, Action toggle)
+    {
+        var g = new Grid { Width = 34, Height = 20, CornerRadius = new CornerRadius(10), Background = Ui.B(on ? color : C.W(0.1)) };
+        var i = Ui.Icon(icon, 10, on ? C.White : C.W(0.55));
+        i.HorizontalAlignment = HorizontalAlignment.Center; i.VerticalAlignment = VerticalAlignment.Center;
+        g.Children.Add(i);
+        return Ui.Tap(g, toggle, on ? color : C.W(0.1), on ? C.A(color, 0.8) : C.W(0.18), 1.08, help);
     }
 
     public void Show(Page p, bool animate)
@@ -101,7 +135,7 @@ public sealed class PageHost
         }
         else
         {
-            if (Root.Children.Count > 1) { Root.Children.Clear(); Root.Children.Add(framed); }
+            if (Root.Children.Count != (topBar ? 1 : 2)) { Root.Children.Clear(); Root.Children.Add(framed); if (!topBar) Root.Children.Add(radios); }
             framed.Visibility = Visibility.Visible;
             var wrapped = topBar ? TopFrame(current, el) : (p == Page.Home ? el : Frame(current, el));
             // Only the page we're leaving may stay while the new one slides in. Anything older
@@ -147,6 +181,7 @@ public sealed class PageHost
 
     public void Update()
     {
+        UpdateRadios();
         info.Update();
         if (shown == Page.Home && !topBar) BuildHomeRow();
         try { current?.Update(); } catch (Exception e) { Log.Error($"Page {shown} update: {e}"); }

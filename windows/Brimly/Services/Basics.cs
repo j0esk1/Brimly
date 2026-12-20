@@ -31,6 +31,7 @@ public static class Boot
         Try("Breaks", () => Breaks.Shared.Start(m));
         Try("Per-app volume", () => AppVolume.Shared.Start());
         Try("Updates", Updater.Shared.Start);
+        Try("Wi‑Fi/Bluetooth toggles", () => _ = Radios.Shared.Start());
     }
 }
 

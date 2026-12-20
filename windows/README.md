@@ -108,6 +108,9 @@ Every row is UNTESTED on a real PC.
   GitHub's SHA-256, swaps the files in after Brimly quits, and restarts it. Settings are kept. Turn
   the check off with the switch, or press Check now.
 - **Startpage** as a NotchBrowse search engine (Settings → General → NotchBrowse).
+- **Wi‑Fi and Bluetooth switches**: two small toggles along the top of the open notch turn Wi‑Fi and
+  Bluetooth on or off (Windows' own radio switches, like quick settings). Hide them in Settings →
+  General → App.
 - **Pinned apps strip**: the Pinned Apps button doesn't open a page; it drops a strip of your pinned
   apps (with their icons) out under the notch, above the live activity cards. Click one to open it,
   hover for ✕ to unpin, or use Add app. Press the button again to tuck it away. (Top Bar style keeps

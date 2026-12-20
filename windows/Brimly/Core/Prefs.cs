@@ -55,6 +55,8 @@ public sealed class Prefs
     public bool OpenAtLogin { get; set; } = true;
     /// Look for a new version on GitHub every three hours, and ask before installing it.
     public bool AutoUpdate { get; set; } = true;
+    /// Wi‑Fi and Bluetooth switches at the top of the open notch (Windows only).
+    public bool RadioToggles { get; set; } = true;
     public DateTime? LastUpdateCheck { get; set; }
     public bool LoginSetUp { get; set; }
     /// Install id for Notch to Notch (same role as the Mac's n2n.id).

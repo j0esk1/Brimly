@@ -108,6 +108,12 @@ Open the notch and try each tile or button:
 - [ ] Home → Pinned Apps doesn't open a page: the notch stays on Home and a strip of your pinned apps drops out under it. Pressing the button again tucks it away.
 - [ ] In the strip: clicking an app opens it; hovering shows ✕ to unpin; Add app lets you pin one (up to 8 on Windows).
 
+## New in 1.5 and 1.6: check these
+
+- [ ] Pinned Apps takes up to 8 apps, and all 8 fit in the strip.
+- [ ] Open the notch: two small toggles sit top-left. The Wi‑Fi one turns Wi‑Fi off and on (you lose internet while it's off), and the Bluetooth one turns Bluetooth off and on. Each lights up when on.
+- [ ] Turning Wi‑Fi or Bluetooth on or off from Windows' quick settings updates the toggles too.
+
 ## Phase 4: Notch to Notch, AI agents and WispAI
 
 **Notch to Notch** (needs a second computer running Brimly, Mac or Windows, on the same Wi‑Fi)
