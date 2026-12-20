@@ -7,7 +7,7 @@ public enum NotchStyle { Notch, Island, TopBar }
 public enum NotchLength { Short, Standard, Long }
 public enum NotchTheme { Solid, Liquid, Frosted }
 public enum WidgetKind { Calendar, Reminders, Weather, Battery, System, None }
-public enum SearchEngine { Google, DuckDuckGo, Bing }
+public enum SearchEngine { Google, DuckDuckGo, Bing, Startpage }
 public enum AITool { Claude, Codex, Cursor, Wisp }
 /// Which screen the notch lives on (Windows can have several; the Mac app uses the built-in one).
 public enum ScreenChoice { Main, FollowMouse }

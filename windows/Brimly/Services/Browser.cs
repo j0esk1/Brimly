@@ -39,6 +39,7 @@ public sealed class Browser
         {
             SearchEngine.DuckDuckGo => "https://duckduckgo.com/?q=" + q,
             SearchEngine.Bing => "https://www.bing.com/search?q=" + q,
+            SearchEngine.Startpage => "https://www.startpage.com/sp/search?query=" + q,
             _ => "https://www.google.com/search?q=" + q,
         });
     }
