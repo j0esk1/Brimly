@@ -118,6 +118,11 @@ Open the notch and try each tile or button:
 
 - [ ] Next to the Wi‑Fi and Bluetooth toggles is a power button. One click turns it red and says "Shut down?"; waiting 3 seconds puts it back. Clicking it again while red shuts the PC down.
 
+## New in 1.8: check this
+
+- [ ] Between the Bluetooth toggle and the power button is a Start button (four little squares). Clicking it closes the notch and opens the Start menu.
+- [ ] While the Start menu is open, the closed notch stays on screen, and it still opens on hover afterwards.
+
 ## Phase 4: Notch to Notch, AI agents and WispAI
 
 **Notch to Notch** (needs a second computer running Brimly, Mac or Windows, on the same Wi‑Fi)

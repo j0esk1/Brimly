@@ -425,7 +425,8 @@ public sealed class NotchWindow
             if (!fs && fg != IntPtr.Zero && fg != hwnd && fg != GetShellWindow() && fg != GetDesktopWindow())
             {
                 var cls = ClassName(fg);
-                if (cls is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") && !IsZoomed(fg) && GetWindowRect(fg, out var wr))
+                // Windows.UI.Core.CoreWindow is Start and Search, which can cover the whole screen.
+                if (cls is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "Windows.UI.Core.CoreWindow") && !IsZoomed(fg) && GetWindowRect(fg, out var wr))
                 {
                     var mr = monitorRect;
                     fs = wr.Left <= mr.Left && wr.Top <= mr.Top && wr.Right >= mr.Right && wr.Bottom >= mr.Bottom;

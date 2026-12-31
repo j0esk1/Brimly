@@ -37,6 +37,18 @@ public static class Boot
 
 /// The power button at the top of the open notch (Windows only). Shuts the PC down like
 /// Start → Shut down: apps with unsaved work can still stop it and ask you first.
+/// Opens the Start menu the way the keyboard does: a tap of the Windows key.
+public static class StartMenu
+{
+    public static void Open()
+    {
+        Log.Info("Start menu from the notch");
+        // The notch tucks away first, so any keyboard focus it had is handed back before Start opens.
+        Notch.NotchModel.Shared.BeginClose();
+        Ui.Delay(0.1, () => Native.PressKey(0x5B /* VK_LWIN */));
+    }
+}
+
 public static class PowerOff
 {
     static DateTime armedAt = DateTime.MinValue;

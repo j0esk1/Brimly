@@ -94,6 +94,7 @@ public sealed class PageHost
                                       () => Services.Radios.Shared.Toggle(Windows.Devices.Radios.RadioKind.WiFi)));
         radios.Children.Add(RadioPill(G.Bluetooth, r.BluetoothOn, C.Indigo, r.BluetoothOn ? "Turn Bluetooth off" : "Turn Bluetooth on",
                                       () => Services.Radios.Shared.Toggle(Windows.Devices.Radios.RadioKind.Bluetooth)));
+        radios.Children.Add(StartPill());
         // Power: the first click asks ("Shut down?"), a second click within 3 seconds shuts down.
         if (Services.PowerOff.Armed)
         {
@@ -104,6 +105,22 @@ public sealed class PageHost
             radios.Children.Add(Ui.Tap(g, Services.PowerOff.Press, C.Red, C.A(C.Red, 0.8), 1.06, "Click again to shut down this PC"));
         }
         else radios.Children.Add(RadioPill(G.Power, false, C.Red, "Shut down this PC", Services.PowerOff.Press));
+    }
+
+    /// The Start button: four small squares, drawn here so it looks the same on Windows 10 and 11.
+    static FrameworkElement StartPill()
+    {
+        var g = new Grid { Width = 34, Height = 20, CornerRadius = new CornerRadius(10), Background = Ui.B(C.W(0.1)) };
+        var logo = new Grid { Width = 10, Height = 10, ColumnSpacing = 1, RowSpacing = 1, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        for (int i = 0; i < 2; i++) { logo.ColumnDefinitions.Add(new ColumnDefinition()); logo.RowDefinitions.Add(new RowDefinition()); }
+        for (int i = 0; i < 4; i++)
+        {
+            var sq = new Border { Background = Ui.B(C.W(0.75)), CornerRadius = new CornerRadius(0.5) };
+            Grid.SetColumn(sq, i % 2); Grid.SetRow(sq, i / 2);
+            logo.Children.Add(sq);
+        }
+        g.Children.Add(logo);
+        return Ui.Tap(g, Services.StartMenu.Open, C.W(0.1), C.W(0.18), 1.08, "Open the Start menu");
     }
 
     static FrameworkElement RadioPill(string icon, bool on, Windows.UI.Color color, string help, Action toggle)
